@@ -6,10 +6,16 @@
   <link rel="stylesheet" href="{{ href | safe }}">
   {% endfor %}
 {% endif %}
-{# Same-origin page scripts (JOURNAL-CSP-01 Phase 3: content carries no inline script). #}
+{# Page scripts (JOURNAL-CSP-01 Phase 3: content carries no inline script). Only these repo-owned
+   files may be named in extra_js; any other value stops the build. #}
+{% set page_scripts = ["/js/page-about.js", "/js/page-on-this-day.js", "/js/page-stats.js"] %}
 {% if page.extra.extra_js %}
   {% for src in page.extra.extra_js %}
-  <script src="{{ src | safe }}" defer></script>
+  {% if src in page_scripts %}
+  <script src="{{ src }}" defer></script>
+  {% else %}
+  {{ throw(message="extra_js: " ~ src ~ " is not an allowed page script (themes/ergo/templates/page.html)") }}
+  {% endif %}
   {% endfor %}
 {% endif %}
 {% if not (page.extra?.no_kudos or false) %}

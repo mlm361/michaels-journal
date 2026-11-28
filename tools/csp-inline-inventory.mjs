@@ -163,18 +163,41 @@ function tagProblems(tag) {
   return found;
 }
 
+// Where a comment that opens at `lt` ends, as the HTML tokenizer ends it: "<!-->" and "<!--->" close
+// at once (abrupt closing of an empty comment), otherwise the first "-->" or "--!>" closes it
+// (comment end and comment end bang states), and an unclosed comment runs to the end of the file.
+// https://html.spec.whatwg.org/multipage/parsing.html#comment-start-state
+export function commentEnd(html, lt) {
+  if (html.startsWith('<!-->', lt)) return lt + 5;
+  if (html.startsWith('<!--->', lt)) return lt + 6;
+  const candidates = [html.indexOf('-->', lt + 4), html.indexOf('--!>', lt + 4)].filter((at) => at !== -1);
+  if (!candidates.length) return html.length;
+  const at = Math.min(...candidates);
+  return at + (html.startsWith('-->', at) ? 3 : 4);
+}
+
+// Inside <svg> or <math> (foreign content) the browser parses the content of <style>, <title> and
+// <textarea> as markup, so it is scanned there; in HTML it is text. Only <script> is always opaque,
+// and a <script> that has both src and a body is reported (in SVG, src is ignored and the body runs).
+const FOREIGN = new Set(['svg', 'math']);
+
 // Every piece of executable inline code in one HTML document: [{ line, what }], in order.
 export function inlineCodeProblems(html) {
   const problems = [];
   const n = html.length;
   let i = 0;
+  let foreign = 0;
   while (i < n) {
     const lt = html.indexOf('<', i);
     if (lt === -1) break;
     const next = html[lt + 1] ?? '';
     if (html.startsWith('<!--', lt)) {
-      const close = html.indexOf('-->', lt + 4);
-      i = close === -1 ? n : close + 3;
+      i = commentEnd(html, lt);
+    } else if (next === '/' && /[A-Za-z]/.test(html[lt + 2] ?? '')) {
+      const name = /^[A-Za-z][^\t\n\f\r />]*/.exec(html.slice(lt + 2, lt + 66))[0].toLowerCase();
+      if (FOREIGN.has(name) && foreign > 0) foreign -= 1;
+      const close = html.indexOf('>', lt);
+      i = close === -1 ? n : close + 1;
     } else if (next === '!' || next === '?' || next === '/') {
       const close = html.indexOf('>', lt);
       i = close === -1 ? n : close + 1;
@@ -184,10 +207,17 @@ export function inlineCodeProblems(html) {
       const tag = readTag(html, lt);
       for (const [offset, what] of tagProblems(tag)) problems.push({ line: lineCol(html, offset ?? lt).line, what });
       i = tag.end;
-      if (RAW_TEXT.has(tag.name)) {
+      // A self-closed <svg/> or <math/> opens no foreign content. A missed close (or a breakout tag
+      // the browser uses to leave foreign content) only keeps this count high, so more is scanned, not less.
+      if (FOREIGN.has(tag.name) && !/\/\s*>$/.test(html.slice(lt, tag.end))) foreign += 1;
+      if (tag.name === 'script' || (RAW_TEXT.has(tag.name) && foreign === 0)) {
         const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />]|$)`, 'gi');
         close.lastIndex = i;
         const m = close.exec(html);
+        const body = html.slice(i, m ? m.index : n);
+        if (tag.name === 'script' && tag.attrs.some((a) => a.name === 'src') && body.trim()) {
+          problems.push({ line: lineCol(html, lt).line, what: 'a <script src> that also has a body' });
+        }
         i = m ? m.index : n;
       }
     }

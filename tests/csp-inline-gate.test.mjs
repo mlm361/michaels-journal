@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { decodeEntities, gate, inlineCodeProblems, isExecutableUrl } from '../tools/csp-inline-inventory.mjs';
+import { commentEnd, decodeEntities, gate, inlineCodeProblems, isExecutableUrl } from '../tools/csp-inline-inventory.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -62,6 +62,55 @@ test('raw-text elements end at their own closing tag, so code after them is stil
   assert.equal(inlineCodeProblems('<title>t</title><svg/onload=x>').length, 1);
   // An unclosed script swallows the rest of the page, as in a browser, and is itself reported.
   assert.deepEqual(inlineCodeProblems('<script>a()\n<img onerror=b()>'), [{ line: 1, what: 'an inline <script>' }]);
+});
+
+test('comments end where the HTML tokenizer ends them, so markup the browser resumes on is scanned', () => {
+  // [html, index where the browser leaves the comment]
+  const ends = [
+    ['<!-->X', 5],                 // abrupt closing of an empty comment
+    ['<!--->X', 6],                // the same after one dash
+    ['<!-- a -->X', 10],
+    ['<!-- a --!>X', 11],          // comment end bang state
+    ['<!-- a --->X', 11],          // extra dash stays in the comment end state
+    ['<!-- a --!-->X', 13],        // "--!" followed by "-->"
+    ['<!-- a -- > b -->X', 17],    // "-- >" is not an end
+    ['<!-- a <!-- b -->X', 17],    // no nesting
+    ['<!-- unclosed', 13],         // runs to the end of the file
+  ];
+  for (const [html, at] of ends) assert.equal(commentEnd(html, 0), at, html);
+  for (const html of [
+    '<!--><img src=x onerror=a()>',
+    '<!---><img src=x onerror=a()>',
+    '<!-- hidden? --!><img src=x onerror=a()>',
+    '<!-- x --!--><img src=x onerror=a()>',
+  ]) assert.deepEqual(inlineCodeProblems(html), [{ line: 1, what: 'an onerror handler on <img>' }], html);
+  for (const html of [
+    '<!-- <a onclick=x()> -- > <b onclick=y()> -->',
+    '<!-- <img onerror=x()> never closed',
+  ]) assert.deepEqual(inlineCodeProblems(html), [], html);
+});
+
+test('inside <svg> and <math>, style, title and textarea content is markup and is scanned', () => {
+  for (const html of [
+    '<svg><style><img src=x onerror=a()></style></svg>',
+    '<svg><title><a onclick=a()>t</a></title></svg>',
+    '<math><style><img src=x onerror=a()></style></math>',
+    '<svg><g><svg></svg><style><img onerror=a()></style></g></svg>',
+  ]) assert.equal(inlineCodeProblems(html).length, 1, html);
+  // Back in HTML (after </svg>, or after a self-closed <svg/>) the same content is text again.
+  for (const html of [
+    '<svg></svg><style>a[onclick] { color: red }</style>',
+    '<svg/><title>a < b onload=x</title>',
+    '<math></math><textarea><a onclick="x()">shown as text</a></textarea>',
+  ]) assert.deepEqual(inlineCodeProblems(html), [], html);
+});
+
+test('a <script src> with a body is reported (SVG ignores src and runs the body)', () => {
+  assert.deepEqual(inlineCodeProblems('<svg><script src="/a.js">alert(1)</script></svg>'),
+    [{ line: 1, what: 'a <script src> that also has a body' }]);
+  assert.deepEqual(inlineCodeProblems('<script src="/a.js">alert(1)</script>'),
+    [{ line: 1, what: 'a <script src> that also has a body' }]);
+  assert.deepEqual(inlineCodeProblems('<script src="/a.js" defer>\n  \n</script>'), []);
 });
 
 test('entity decoding and URL cleaning match what a browser runs', () => {
@@ -142,6 +191,30 @@ test('the committed inventory is empty and the three pages load their scripts as
     assert.match(md, new RegExp(`^extra_js = \\["/js/page-${page}\\.js"\\]$`, 'm'));
     assert.ok(fs.existsSync(path.join(root, 'static/js', `page-${page}.js`)));
   }
+});
+
+test('extra_js accepts only the three repo-owned page scripts; anything else stops the build', () => {
+  const ALLOWED = ['/js/page-about.js', '/js/page-on-this-day.js', '/js/page-stats.js'];
   const template = read('themes/ergo/templates/page.html');
-  assert.match(template, /{% for src in page\.extra\.extra_js %}\s*<script src="{{ src \| safe }}" defer><\/script>/);
+  const list = template.match(/{% set page_scripts = (\[[^\]]*\]) %}/);
+  assert.ok(list, 'page.html defines the page_scripts allowlist');
+  assert.deepEqual(JSON.parse(list[1]), ALLOWED);
+  for (const file of ALLOWED) assert.ok(fs.existsSync(path.join(root, 'static', file)), file);
+  assert.match(template, /{% for src in page\.extra\.extra_js %}\s*{% if src in page_scripts %}\s*<script src="{{ src }}" defer><\/script>\s*{% else %}\s*{{ throw\(message=/);
+  assert.doesNotMatch(template, /<script src="{{ src \| safe }}"/, 'the script src is escaped normally');
+  // Every content file that names extra_js names only allowed files.
+  const contentDir = path.join(root, 'content');
+  const files = [];
+  (function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.md')) files.push(p);
+    }
+  })(contentDir);
+  for (const file of files) {
+    const front = fs.readFileSync(file, 'utf8').split(/^\+\+\+$/m)[1] ?? '';
+    for (const m of front.matchAll(/^extra_js\s*=\s*(\[.*\])$/gm)) {
+      for (const src of JSON.parse(m[1])) assert.ok(ALLOWED.includes(src), `${path.relative(root, file)}: ${src}`);
+    }
+  }
 });
