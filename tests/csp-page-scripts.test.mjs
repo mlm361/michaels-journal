@@ -83,11 +83,17 @@ test('step 3: the TownSquare page passes the same data attributes as the footer 
   assert.match(read('content/townsquare.md'), /^no_footer_townsquare = true$/m);
 });
 
-test('step 3: every page-*.js is loaded by exactly one template, none is orphaned, and each parses', () => {
+test('step 3: every page-*.js is loaded by exactly one template or page, none is orphaned, and each parses', () => {
   const present = fs.readdirSync(path.join(root, 'static/js')).filter((f) => /^page-.*\.js$/.test(f)).sort();
-  const referenced = Object.values(PAGES).filter((s) => s.startsWith('/js/page-')).map((s) => s.slice(4)).sort();
+  // Step 6: the About, On This Day and Stats pages load theirs through `extra_js` in their front matter.
+  const fromContent = ['about', 'on-this-day', 'stats'].map((page) => {
+    const m = read(`content/${page}.md`).match(/^extra_js = \["\/js\/(page-[a-z-]+\.js)"\]$/m);
+    assert.ok(m, `content/${page}.md: extra_js`);
+    return m[1];
+  });
+  const referenced = [...Object.values(PAGES).filter((s) => s.startsWith('/js/page-')).map((s) => s.slice(4)), ...fromContent].sort();
   assert.deepEqual(present, referenced);
-  assert.equal(present.length, 8); // 7 from step 3, page-webmentions.js from step 4
+  assert.equal(present.length, 11); // 7 from step 3, page-webmentions.js from step 4, 3 pages from step 6
   for (const f of present) {
     const text = read(`static/js/${f}`);
     assert.doesNotThrow(() => new vm.Script(text, { filename: f }), f);

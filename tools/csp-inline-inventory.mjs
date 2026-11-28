@@ -8,8 +8,10 @@
 //                      fixed host list for the "blocked" bucket.
 //       Never fails the build because of new inline code (Blog Poster pushes posts).
 //   node tools/csp-inline-inventory.mjs check <public dir> [inventory file]
-//       npm test. Fails if any inline script or handler in the build is not listed in
-//       csp/phase3-inline-inventory.json (the Phase 3 migration source).
+//       Pages build step and npm test (Phase 3 step 6, plan section 2.4): fails if any built
+//       page carries executable inline code (see gate() below), if the Phase 3 inventory
+//       csp/phase3-inline-inventory.json is not empty, or if a production build contains the
+//       preview fixtures. A failure fails the build, so Cloudflare keeps the current deployment.
 //   node tools/csp-inline-inventory.mjs write <public dir> [inventory file]
 //       Regenerates the committed inventory (review the diff).
 //
@@ -66,6 +68,131 @@ export function scanPage(html) {
     items.push({ id: `handler:${m[1].toLowerCase()}.${m[2].toLowerCase()}:${sha(value).slice(0, 12)}`, kind: 'handler', line: at.line, col: at.col, endLine: lineCol(html, m.index + m[0].length).line });
   }
   return items.sort((a, b) => a.line - b.line || a.col - b.col);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Phase 3 step 6 (plan section 2.4): the zero-inline gate. The rules match Blog Poster's
+// services/publishers/zola_csp_guard.py and are held to the shared "html" cases in
+// tests/fixtures/csp_inline_vectors.json (a byte-for-byte copy; the tests check its hash):
+//   - any event-handler attribute (on[a-z]+), double-, single- or unquoted, any case;
+//   - a javascript: URL in href, src, action, formaction, xlink:href or data, after entity
+//     decoding and the whitespace a browser ignores; a srcdoc holding any of this code or a
+//     javascript: URL; an SVG <animate>/<set> that rewrites href;
+//   - an inline <script> (no src) of any type except application/json, application/ld+json, importmap.
+// A small HTML tokenizer (no dependencies: the Pages build installs none) reads tags the way a
+// browser does: attribute names end at whitespace, "/", ">" or "="; values may be unquoted; the
+// contents of <script>, <style>, <textarea> and <title> are text; comments are skipped.
+export const INERT_SCRIPT_TYPES = new Set(['application/json', 'application/ld+json', 'importmap']);
+const URL_ATTRIBUTES = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'data']);
+const RAW_TEXT = new Set(['script', 'style', 'textarea', 'title']);
+// Named references that can spell part of a javascript: URL, plus the common ones. Unknown names
+// stay as written (they cannot produce letters, ":" or whitespace).
+const NAMED = { amp: '&', AMP: '&', lt: '<', LT: '<', gt: '>', GT: '>', quot: '"', QUOT: '"', apos: "'", colon: ':', Tab: '\t', NewLine: '\n', nbsp: ' ' };
+const SPACE = /[\t\n\f\r ]/;
+
+export function decodeEntities(text) {
+  return text.replace(/&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);?/g, (whole, ref) => {
+    if (ref[0] !== '#') return Object.hasOwn(NAMED, ref) ? NAMED[ref] : whole;
+    const code = /^#[xX]/.test(ref) ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '�';
+  });
+}
+
+// True when a browser would run this (already entity-decoded) URL as script.
+export function isExecutableUrl(value) {
+  const cleaned = value.replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, '');
+  return cleaned.toLowerCase().startsWith('javascript:');
+}
+
+// One start tag from "<" at `start`: lower-cased name, attributes (entity-decoded values) and
+// the offset after ">" (the end of the text when the tag is never closed).
+function readTag(html, start) {
+  const n = html.length;
+  let i = start + 1;
+  const nameStart = i;
+  while (i < n && !/[\t\n\f\r />]/.test(html[i])) i++;
+  const name = html.slice(nameStart, i).toLowerCase();
+  const attrs = [];
+  while (i < n) {
+    while (i < n && (SPACE.test(html[i]) || html[i] === '/')) i++;
+    if (i >= n) break;
+    if (html[i] === '>') return { name, attrs, end: i + 1 };
+    const at = i;
+    i++; // the first character belongs to the name, even "="
+    while (i < n && !/[\t\n\f\r />=]/.test(html[i])) i++;
+    const attrName = html.slice(at, i).toLowerCase();
+    while (i < n && SPACE.test(html[i])) i++;
+    let value = '';
+    if (html[i] === '=') {
+      i++;
+      while (i < n && SPACE.test(html[i])) i++;
+      const quote = html[i];
+      if (quote === '"' || quote === "'") {
+        const close = html.indexOf(quote, i + 1);
+        value = html.slice(i + 1, close === -1 ? n : close);
+        i = close === -1 ? n : close + 1;
+      } else {
+        const from = i;
+        while (i < n && !/[\t\n\f\r >]/.test(html[i])) i++;
+        value = html.slice(from, i);
+      }
+    }
+    attrs.push({ name: attrName, value: decodeEntities(value), offset: at });
+  }
+  return { name, attrs, end: n };
+}
+
+function tagProblems(tag) {
+  const found = [];
+  const first = new Map();
+  for (const { name, value, offset } of tag.attrs) {
+    if (!first.has(name)) first.set(name, value);
+    if (/^on[a-z]+$/.test(name)) found.push([offset, `an ${name} handler on <${tag.name}>`]);
+    else if (URL_ATTRIBUTES.has(name) && isExecutableUrl(value)) found.push([offset, `a javascript: URL in ${name} on <${tag.name}>`]);
+    else if (name === 'srcdoc' && (value.toLowerCase().includes('javascript:') || inlineCodeProblems(value).length)) {
+      found.push([offset, `executable code in srcdoc on <${tag.name}>`]);
+    }
+  }
+  if ((tag.name === 'animate' || tag.name === 'set') && ['href', 'xlink:href'].includes((first.get('attributename') ?? '').trim().toLowerCase())) {
+    found.push([null, `an SVG <${tag.name}> that rewrites href`]);
+  }
+  if (tag.name === 'script' && !first.has('src')) {
+    const type = (first.get('type') ?? '').trim().toLowerCase();
+    if (!INERT_SCRIPT_TYPES.has(type)) found.push([null, `an inline <script${type ? ` type="${type}"` : ''}>`]);
+  }
+  return found;
+}
+
+// Every piece of executable inline code in one HTML document: [{ line, what }], in order.
+export function inlineCodeProblems(html) {
+  const problems = [];
+  const n = html.length;
+  let i = 0;
+  while (i < n) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) break;
+    const next = html[lt + 1] ?? '';
+    if (html.startsWith('<!--', lt)) {
+      const close = html.indexOf('-->', lt + 4);
+      i = close === -1 ? n : close + 3;
+    } else if (next === '!' || next === '?' || next === '/') {
+      const close = html.indexOf('>', lt);
+      i = close === -1 ? n : close + 1;
+    } else if (!/[A-Za-z]/.test(next)) {
+      i = lt + 1;
+    } else {
+      const tag = readTag(html, lt);
+      for (const [offset, what] of tagProblems(tag)) problems.push({ line: lineCol(html, offset ?? lt).line, what });
+      i = tag.end;
+      if (RAW_TEXT.has(tag.name)) {
+        const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />]|$)`, 'gi');
+        close.lastIndex = i;
+        const m = close.exec(html);
+        i = m ? m.index : n;
+      }
+    }
+  }
+  return problems;
 }
 
 export function htmlFiles(dir) {
@@ -137,6 +264,36 @@ export function emit(publicDir, { root = process.cwd(), env = process.env } = {}
   return { routes: routes.length, mode: meta.mode };
 }
 
+// The Pages-build gate (plan section 2.4): every built page must be free of executable inline
+// code, the Phase 3 inventory must stay empty, and preview fixtures may exist only in a preview
+// build (production fails if any /__csp-fixture/ page, _headers rule or fixture policy is present).
+export function gate(publicDir, { env = process.env, inventory = { items: {} } } = {}) {
+  const preview = Boolean(env.CF_PAGES_BRANCH) && env.CF_PAGES_BRANCH !== 'master';
+  const errors = [];
+  const listed = Object.keys(inventory.items ?? {});
+  if (listed.length) errors.push(`csp/phase3-inline-inventory.json must stay empty; it lists ${listed.join(', ')}`);
+  if (!preview) {
+    if (fs.existsSync(path.join(publicDir, '__csp-fixture'))) errors.push('a production build contains /__csp-fixture/');
+    const headers = path.join(publicDir, '_headers');
+    if (fs.existsSync(headers) && fs.readFileSync(headers, 'utf8').includes('__csp-fixture')) {
+      errors.push('production _headers carries a preview fixture rule');
+    }
+    const meta = path.join(publicDir, '__csp', 'meta.json');
+    if (fs.existsSync(meta)) {
+      const fixtures = Object.keys(JSON.parse(fs.readFileSync(meta, 'utf8')).policies ?? {}).filter((k) => k.startsWith('fixture-'));
+      if (fixtures.length) errors.push(`production __csp/meta.json carries ${fixtures.join(', ')}`);
+    }
+  }
+  let pages = 0;
+  for (const file of htmlFiles(publicDir)) {
+    const route = pagePath(publicDir, file);
+    if (preview && route.startsWith('/__csp-fixture/')) continue;
+    pages++;
+    for (const p of inlineCodeProblems(fs.readFileSync(file, 'utf8'))) errors.push(`${route} line ${p.line}: ${p.what}`);
+  }
+  return { mode: preview ? 'preview' : 'production', pages, errors };
+}
+
 export function readInventory(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
@@ -161,9 +318,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(proces
     fs.writeFileSync(inventoryFile, JSON.stringify({ version: 1, items: sorted }, null, 2) + '\n');
     console.log(`csp-inline-inventory: wrote ${Object.keys(sorted).length} items to ${inventoryFile}`);
   } else {
-    const missing = unlisted(publicDir, readInventory(inventoryFile));
-    for (const m of missing) console.error(`csp-inline-inventory: unlisted ${m.kind} ${m.id} (first seen on ${m.example})`);
-    if (missing.length) process.exit(1);
-    console.log('csp-inline-inventory: every inline script and handler is listed');
+    const r = gate(publicDir, { inventory: readInventory(inventoryFile) });
+    for (const e of r.errors.slice(0, 200)) console.error(`csp-inline-inventory: ${e}`);
+    if (r.errors.length > 200) console.error(`csp-inline-inventory: ... and ${r.errors.length - 200} more`);
+    if (r.errors.length) {
+      console.error(`csp-inline-inventory: ${r.errors.length} problem(s) in the ${r.mode} build; it stops here, so Cloudflare keeps serving the current deployment`);
+      process.exit(1);
+    }
+    console.log(`csp-inline-inventory: no executable inline code in ${r.pages} ${r.mode} pages`);
   }
 }

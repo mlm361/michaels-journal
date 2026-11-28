@@ -5,8 +5,9 @@
 # This revision declares CSP_PHASE=2b-enforce (Phase 2b: csp/phase2.policy is enforced,
 # csp/phase3-report-only.policy is sent alongside as Report-Only, and violation reports go to
 # functions/api/csp-report.js). The build steps below are the dashboard's baseline command
-# recorded 2026-11-22 (docs/csp/phase0-baseline.md), unchanged. After them, three steps always
+# recorded 2026-11-22 (docs/csp/phase0-baseline.md), unchanged. After them, four steps always
 # run: the preview step (nothing changes on master), the inline-code data for the collector,
+# the zero-inline gate (JOURNAL-CSP-01 Phase 3 step 6: no executable inline code on any page),
 # then the header gate.
 # Each later CSP phase edits this file and declares its own phase; the header gate
 # always runs, with no skip path. See docs/csp/phase0-baseline.md for the rollback.
@@ -28,6 +29,9 @@ node tools/csp-preview.mjs "$zola_dir/zola"
 
 # --- Collector data: page routes, inline-code positions, shipped policies (always runs) ---
 node tools/csp-inline-inventory.mjs emit public
+
+# --- Zero-inline gate: no executable inline code, empty inventory, no fixtures in production (always runs) ---
+node tools/csp-inline-inventory.mjs check public
 
 # --- CSP header gate for this revision's declared phase (always runs) ---
 node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase2.policy csp/phase3-report-only.policy

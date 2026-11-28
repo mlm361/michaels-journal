@@ -6,6 +6,12 @@
   <link rel="stylesheet" href="{{ href | safe }}">
   {% endfor %}
 {% endif %}
+{# Same-origin page scripts (JOURNAL-CSP-01 Phase 3: content carries no inline script). #}
+{% if page.extra.extra_js %}
+  {% for src in page.extra.extra_js %}
+  <script src="{{ src | safe }}" defer></script>
+  {% endfor %}
+{% endif %}
 {% if not (page.extra?.no_kudos or false) %}
 <style>
   .mf2-hidden { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

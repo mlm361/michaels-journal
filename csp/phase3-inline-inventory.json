@@ -1,37 +1,4 @@
 {
   "version": 1,
-  "items": {
-    "content:33d22fa0baba9ca6": {
-      "kind": "script",
-      "example": "/on-this-day/"
-    },
-    "content:e1348d7a74989a98": {
-      "kind": "script",
-      "example": "/blog/my-visions-big-comeback/"
-    },
-    "content:e9cb8fe838f23459": {
-      "kind": "script",
-      "example": "/about/"
-    },
-    "content:ed0f84ecb0246210": {
-      "kind": "script",
-      "example": "/stats/"
-    },
-    "handler:a.onclick:c8db21efb1b2": {
-      "kind": "handler",
-      "example": "/blog/my-visions-big-comeback/"
-    },
-    "handler:button.onclick:03aa16e682c7": {
-      "kind": "handler",
-      "example": "/blog/my-visions-big-comeback/"
-    },
-    "handler:div.onclick:a10d5456e79e": {
-      "kind": "handler",
-      "example": "/blog/my-visions-big-comeback/"
-    },
-    "handler:img.onclick:8c7179853225": {
-      "kind": "handler",
-      "example": "/blog/my-visions-big-comeback/"
-    }
-  }
+  "items": {}
 }

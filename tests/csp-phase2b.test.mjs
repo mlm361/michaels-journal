@@ -8,7 +8,7 @@ import test from 'node:test';
 
 import { checkHeaders, headerLines } from '../tools/csp-headers-check.mjs';
 import { FIXTURES, fixtureHeaders, isPreview, previewBaseUrl, run as runPreview } from '../tools/csp-preview.mjs';
-import { emit, inventoryOf, pagePath, policyHosts, readInventory, routeKey, scanPage, unlisted } from '../tools/csp-inline-inventory.mjs';
+import { emit, gate, inventoryOf, pagePath, policyHosts, readInventory, routeKey, scanPage, unlisted } from '../tools/csp-inline-inventory.mjs';
 import { validMeta, validPositions, validRoutes } from '../functions/_shared/csp-report-core.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -147,15 +147,21 @@ test('inventory: every template inline script is tagged with data-csp-id', () =>
   }
 });
 
-test('inventory: the real build has no unlisted inline code, and emit writes the collector data', () => {
+test('inventory: the real build has no inline code at all, and emit writes the collector data', () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-inventory-'));
   try {
     const built = spawnSync('zola', ['build', '-o', out, '--force'], { cwd: root, encoding: 'utf8' });
     if (built.error) throw built.error;
     assert.equal(built.status, 0, built.stderr || 'Zola build failed');
     const inventory = readInventory(path.join(root, 'csp/phase3-inline-inventory.json'));
-    assert.deepEqual(unlisted(out, inventory), [], 'add new inline code with: node tools/csp-inline-inventory.mjs write <build>');
+    // Phase 3 step 6: the inventory is empty and the strict gate passes on the real build.
+    assert.deepEqual(inventory.items, {});
+    assert.deepEqual(unlisted(out, inventory), []);
+    const checked = gate(out, { env: {}, inventory });
+    assert.deepEqual(checked.errors, []);
+    assert.equal(checked.mode, 'production');
     const { pages } = inventoryOf(out);
+    assert.equal(checked.pages, pages.length);
     assert.ok(pages.length > 1000);
     const r = emit(out, { root, env: {} });
     assert.equal(r.mode, 'production');

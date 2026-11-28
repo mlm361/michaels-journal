@@ -6,6 +6,7 @@ template = "page.html"
 no_kudos = true
 skip_feed = true
 extra_css = ["/css/about.css"]
+extra_js = ["/js/page-about.js"]
 +++
 
 <div class="about-wrap">
@@ -35,17 +36,3 @@ When I'm not working on my homelab, tinkering with my Plex server, or exploring 
 
 
 </div>
-
-<script>
-(function() {
-  var birthYear  = 1969;
-  var birthMonth = 4; // April = 4
-
-  var now   = new Date();
-  var age   = now.getFullYear() - birthYear;
-  if (now.getMonth() + 1 < birthMonth) age--;
-
-  var el = document.getElementById('age-display');
-  if (el) el.textContent = age;
-})();
-</script>

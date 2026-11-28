@@ -12,6 +12,7 @@ const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
 const DECLARED = 'CSP_PHASE=2b-enforce';
 const PREVIEW = 'node tools/csp-preview.mjs "$zola_dir/zola"';
 const EMIT = 'node tools/csp-inline-inventory.mjs emit public';
+const INLINE_GATE = 'node tools/csp-inline-inventory.mjs check public';
 const GATE = 'node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase2.policy csp/phase3-report-only.policy';
 
 test('JOURNAL-CSP-01: pages-build.sh runs the recorded baseline command, unchanged, then the gate', () => {
@@ -33,10 +34,11 @@ test('JOURNAL-CSP-01: pages-build.sh runs the recorded baseline command, unchang
   }
   // Nothing else runs before or between them, apart from the phase declaration.
   const extra = lines.filter((l) => !baseline.includes(l));
-  assert.deepEqual(extra, ['set -euo pipefail', DECLARED, PREVIEW, EMIT, GATE]);
-  // After the baseline build: the preview step, the collector data, then the gate last, with no
-  // condition around any of them (the preview tool decides inside, and fails closed).
-  assert.deepEqual(lines.slice(-4), ['"$zola_dir/zola" build', PREVIEW, EMIT, GATE]);
+  assert.deepEqual(extra, ['set -euo pipefail', DECLARED, PREVIEW, EMIT, INLINE_GATE, GATE]);
+  // After the baseline build: the preview step, the collector data, the zero-inline gate (Phase 3
+  // step 6), then the header gate last, with no condition around any of them (the tools decide
+  // inside, and fail closed).
+  assert.deepEqual(lines.slice(-5), ['"$zola_dir/zola" build', PREVIEW, EMIT, INLINE_GATE, GATE]);
   for (const l of lines) assert.doesNotMatch(l, /^(if|\[|test)\b|\|\||&&/, `no conditional or skip path: ${l}`);
 });
 
