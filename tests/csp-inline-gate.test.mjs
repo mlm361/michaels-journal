@@ -97,12 +97,32 @@ test('inside <svg> and <math>, style, title and textarea content is markup and i
     '<math><style><img src=x onerror=a()></style></math>',
     '<svg><g><svg></svg><style><img onerror=a()></style></g></svg>',
   ]) assert.equal(inlineCodeProblems(html).length, 1, html);
-  // Back in HTML (after </svg>, or after a self-closed <svg/>) the same content is text again.
+  // Text with nothing tag-like in it stays clean either way.
   for (const html of [
     '<svg></svg><style>a[onclick] { color: red }</style>',
     '<svg/><title>a < b onload=x</title>',
-    '<math></math><textarea><a onclick="x()">shown as text</a></textarea>',
   ]) assert.deepEqual(inlineCodeProblems(html), [], html);
+});
+
+test('foreign content fails closed: where it ends is never guessed', () => {
+  for (const html of [
+    // The "/" belongs to the unquoted value, so this <svg> is NOT self-closed and stays open.
+    '<svg a=b/><style><img src=x onerror=a()></style></svg>',
+    // An end tag with no matching opener is ignored by the browser; the <svg> stays open.
+    '<svg></math><style><img src=x onerror=a()></style></svg>',
+    // In SVG a <script> body is markup too, even with an inert type.
+    '<svg><script type="application/ld+json"><img src=x onerror=a()></script></svg>',
+    // In a MathML text integration point <style> is HTML raw text again, so the "<!--" inside it is
+    // text and the <img> after </style> is real: the text reading has to be scanned as well.
+    '<math><mtext><style><!--</style><img src=x onerror=a()>--></style></mtext></math>',
+    // After a properly closed <math>, textarea content is still scanned (fails closed).
+    '<math></math><textarea><a onclick="x()">shown as text</a></textarea>',
+  ]) assert.equal(inlineCodeProblems(html).length, 1, html);
+  // Before any <svg> or <math>, raw text is only text.
+  assert.deepEqual(inlineCodeProblems('<textarea><a onclick="x()">t</a></textarea><svg></svg>'), []);
+  // Reading every element both ways stays linear: a position is scanned once per mode.
+  const many = '<svg></svg>' + '<style>p{}</style><textarea>t</textarea>'.repeat(5000) + '<img src=x onerror=a()>';
+  assert.deepEqual(inlineCodeProblems(many), [{ line: 1, what: 'an onerror handler on <img>' }]);
 });
 
 test('a <script src> with a body is reported (SVG ignores src and runs the body)', () => {

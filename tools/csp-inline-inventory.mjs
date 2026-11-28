@@ -176,53 +176,65 @@ export function commentEnd(html, lt) {
   return at + (html.startsWith('-->', at) ? 3 : 4);
 }
 
-// Inside <svg> or <math> (foreign content) the browser parses the content of <style>, <title> and
-// <textarea> as markup, so it is scanned there; in HTML it is text. Only <script> is always opaque,
-// and a <script> that has both src and a body is reported (in SVG, src is ignored and the body runs).
+// Inside <svg> or <math> (foreign content) the browser parses the content of <script>, <style>,
+// <title> and <textarea> as markup; in HTML it is text. Where foreign content ends depends on
+// tree-building rules (self-closing flags, breakout tags, integration points, unmatched end tags)
+// that this scanner does not model. So it fails closed: from the first <svg or <math start tag
+// on, every such element is read BOTH ways, as text that ends at its closing tag and as markup,
+// and the rest of the page is scanned from both places. Whatever the browser does is one of those
+// readings, so nothing it parses is skipped; the cost is only that text might be reported.
+// A <script> that has both src and a body is reported (in SVG, src is ignored and the body runs).
 const FOREIGN = new Set(['svg', 'math']);
 
 // Every piece of executable inline code in one HTML document: [{ line, what }], in order.
 export function inlineCodeProblems(html) {
-  const problems = [];
   const n = html.length;
-  let i = 0;
-  let foreign = 0;
-  while (i < n) {
-    const lt = html.indexOf('<', i);
-    if (lt === -1) break;
-    const next = html[lt + 1] ?? '';
-    if (html.startsWith('<!--', lt)) {
-      i = commentEnd(html, lt);
-    } else if (next === '/' && /[A-Za-z]/.test(html[lt + 2] ?? '')) {
-      const name = /^[A-Za-z][^\t\n\f\r />]*/.exec(html.slice(lt + 2, lt + 66))[0].toLowerCase();
-      if (FOREIGN.has(name) && foreign > 0) foreign -= 1;
-      const close = html.indexOf('>', lt);
-      i = close === -1 ? n : close + 1;
-    } else if (next === '!' || next === '?' || next === '/') {
-      const close = html.indexOf('>', lt);
-      i = close === -1 ? n : close + 1;
-    } else if (!/[A-Za-z]/.test(next)) {
-      i = lt + 1;
-    } else {
-      const tag = readTag(html, lt);
-      for (const [offset, what] of tagProblems(tag)) problems.push({ line: lineCol(html, offset ?? lt).line, what });
-      i = tag.end;
-      // A self-closed <svg/> or <math/> opens no foreign content. A missed close (or a breakout tag
-      // the browser uses to leave foreign content) only keeps this count high, so more is scanned, not less.
-      if (FOREIGN.has(tag.name) && !/\/\s*>$/.test(html.slice(lt, tag.end))) foreign += 1;
-      if (tag.name === 'script' || (RAW_TEXT.has(tag.name) && foreign === 0)) {
-        const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />]|$)`, 'gi');
-        close.lastIndex = i;
-        const m = close.exec(html);
-        const body = html.slice(i, m ? m.index : n);
-        if (tag.name === 'script' && tag.attrs.some((a) => a.name === 'src') && body.trim()) {
-          problems.push({ line: lineCol(html, lt).line, what: 'a <script src> that also has a body' });
+  const found = new Map();
+  const report = (offset, what) => { const key = `${offset}\u0000${what}`; if (!found.has(key)) found.set(key, { offset, what }); };
+  // A scan's future depends only on where it is and whether foreign content may have started,
+  // so a position reached twice in the same mode is scanned once (this keeps the work linear).
+  const seen = new Set();
+  const work = [[0, false]];
+  while (work.length) {
+    let [i, foreign] = work.pop();
+    while (i < n) {
+      const lt = html.indexOf('<', i);
+      if (lt === -1) break;
+      const state = `${lt}:${foreign ? 1 : 0}`;
+      if (seen.has(state)) break;
+      seen.add(state);
+      const next = html[lt + 1] ?? '';
+      if (html.startsWith('<!--', lt)) {
+        i = commentEnd(html, lt);
+      } else if (next === '!' || next === '?' || next === '/') {
+        const close = html.indexOf('>', lt);
+        i = close === -1 ? n : close + 1;
+      } else if (!/[A-Za-z]/.test(next)) {
+        i = lt + 1;
+      } else {
+        const tag = readTag(html, lt);
+        for (const [offset, what] of tagProblems(tag)) report(offset ?? lt, what);
+        i = tag.end;
+        if (FOREIGN.has(tag.name)) foreign = true;
+        if (RAW_TEXT.has(tag.name)) {
+          const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />]|$)`, 'gi');
+          close.lastIndex = i;
+          const m = close.exec(html);
+          const after = m ? m.index : n;
+          if (tag.name === 'script' && tag.attrs.some((a) => a.name === 'src') && html.slice(i, after).trim()) {
+            report(lt, 'a <script src> that also has a body');
+          }
+          // As text: resume at the closing tag. In possible foreign content, also keep going
+          // through the body as markup.
+          if (foreign) work.push([after, true]);
+          else i = after;
         }
-        i = m ? m.index : n;
       }
     }
   }
-  return problems;
+  return [...found.values()]
+    .sort((a, b) => a.offset - b.offset)
+    .map(({ offset, what }) => ({ line: lineCol(html, offset).line, what }));
 }
 
 export function htmlFiles(dir) {
