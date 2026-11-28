@@ -11,6 +11,12 @@ tags = [ "internet", "opinion",]
 [extra]
 stats_word_count = 683
 stats_reading_time = 4
+
+[extra.posse]
+mastodon = "https://mitchelltribe.social/@michael/117695905149804732"
+bluesky = "https://bsky.app/profile/mitchelltribe.com/post/3n3fjh64hff2k"
+sharkey = "https://mitchelltribe.rodeo/notes/au4f0g0lrtm0000m"
+nostr = "https://jumble.social/nevent1qqsvxayy8cakesy59m23dj2nrh7qvazx0u4wp5jy53uspaykhdmk9aspr4mhxue69uhhyetvv9ujumtfw33ksetvd368y6tzv5hxxmmdqyxhwumn8ghj7mn0wvhxcmmvqy28wumn8ghj7un9d3shjtnyv9kh2uewd9hsygp02vfgtvcm7q2ru6ld4mgg6g36d4anva2m6vfu2yncn3ae9tjflc7mprsl"
 +++
 
 <data class="p-summary" value="Lately, it seems that everyone feels the need to announce, almost like an apology, that they are going back to Twitter/X (I hate the name X and really refuse to call it that, and I know I say that a lot). I am going to be straight with..."></data>
