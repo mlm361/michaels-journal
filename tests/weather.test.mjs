@@ -407,3 +407,83 @@ test('templates, routes and page are wired up', () => {
     assert.doesNotMatch(read(file), /27\.9\d{2,}|-82\.2\d{2,}/, file + ' must not contain coordinates');
   }
 });
+
+/* ---------------- motion switch (JOURNAL-MOTION-01, WCAG 2.2.2) ---------------- */
+
+// Runs the widget on a tiny fake journal page: one .wx-slot, a fetch whose responses the
+// test resolves by hand, captured intervals, and the journal:motion event.
+function runJournalWidget({ paused = false } = {}) {
+  const htmlClasses = new Set(paused ? ['motion-off'] : []);
+  const docListeners = {};
+  let paints = 0;
+  const slot = {
+    set innerHTML(v) { paints++; }, get innerHTML() { return ''; },
+    classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
+    querySelectorAll: () => [], querySelector: () => null,
+  };
+  const document = {
+    readyState: 'complete', currentScript: null,
+    documentElement: { classList: { contains: (c) => htmlClasses.has(c), toggle() {}, add() {}, remove() {} } },
+    body: { className: '', classList: { contains: () => false, add() {}, remove() {} } },
+    querySelector: (sel) => (sel === '.wx-slot' ? slot : null),
+    querySelectorAll: (sel) => (sel === '.wx-slot' ? [slot] : []),
+    getElementById: () => null,
+    addEventListener: (t, fn) => { (docListeners[t] ||= []).push(fn); },
+  };
+  const pending = [];
+  const intervals = [];
+  const window = {
+    document,
+    fetch: () => new Promise((resolve) => pending.push(resolve)),
+    setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; },
+    addEventListener() {},
+    requestAnimationFrame: (fn) => fn(0),
+  };
+  const context = { window, setTimeout, clearTimeout };
+  vm.createContext(context);
+  vm.runInContext(read('static/js/weather.js'), context, { filename: 'weather.js' });
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  return {
+    paints: () => paints,
+    fetches: () => pending.length,
+    async resolve(i) { pending[i]({ ok: true, json: () => sample() }); await settle(); await settle(); },
+    refresh: () => intervals.find((t) => t.ms !== 60 * 1000).fn(),
+    motion(off) { if (off) htmlClasses.add('motion-off'); else htmlClasses.delete('motion-off'); (docListeners['journal:motion'] || []).forEach((fn) => fn({ detail: { off } })); },
+  };
+}
+
+test('motion: a refresh that resolves after Pause motion does not repaint; superseded results are dropped', async () => {
+  const w = runJournalWidget();
+  assert.equal(w.fetches(), 1);
+  await w.resolve(0);
+  assert.equal(w.paints(), 1, 'page-load snapshot paints');
+  w.refresh();                       // periodic refresh starts...
+  assert.equal(w.fetches(), 2);
+  w.motion(true);                    // ...then the visitor pauses
+  await w.resolve(1);
+  assert.equal(w.paints(), 1, 'the deferred refresh resolving while paused does not repaint');
+  w.refresh();
+  assert.equal(w.fetches(), 2, 'no refresh starts while paused');
+  w.motion(false);                   // resume: a fresh load starts at once
+  assert.equal(w.fetches(), 3);
+  w.refresh();                       // and a periodic one right after it
+  assert.equal(w.fetches(), 4);
+  await w.resolve(2);
+  assert.equal(w.paints(), 1, 'the superseded resume load is dropped');
+  await w.resolve(3);
+  assert.equal(w.paints(), 2, 'the newest load paints');
+});
+
+test('motion: the page-load snapshot paints even when the page opens paused', async () => {
+  const w = runJournalWidget({ paused: true });
+  await w.resolve(0);
+  assert.equal(w.paints(), 1);
+  w.refresh();
+  assert.equal(w.fetches(), 1, 'paused: no periodic refresh');
+});
+
+test('motion: michaelponders.com keeps painting every result (guarded by SITE === journal)', () => {
+  const js = read('static/js/weather.js');
+  assert.match(js, /if \(SITE === 'journal'\) \{\s*if \(first \? paintedLoad > seq : \(seq !== latestLoad \|\| motionOff\(\)\)\) return d;/);
+  assert.match(js, /load\(doc, true\);/);
+});

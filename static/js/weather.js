@@ -520,12 +520,23 @@
       if (isFinite(e) && els[i].textContent.indexOf('Updated') === 0) els[i].textContent = 'Updated ' + ago(e);
     }
   }
-  function load(doc) {
+  // Journal motion switch (WCAG 2.2.2): a refresh that resolves after Pause motion, or after a
+  // newer refresh has started, does not repaint. The page-load snapshot always paints unless a
+  // newer one already has. michaelponders.com keeps painting every result, as before.
+  var latestLoad = 0, paintedLoad = 0;
+  function load(doc, first) {
+    var seq = ++latestLoad;
     return root.fetch(ENDPOINT, { credentials: 'omit', cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (raw) { return normalize(raw); })
       .catch(function () { return null; })
-      .then(function (d) { render(doc, d); if (SITE === 'journal') chooseSlots(doc); return d; });
+      .then(function (d) {
+        if (SITE === 'journal') {
+          if (first ? paintedLoad > seq : (seq !== latestLoad || motionOff())) return d;
+          paintedLoad = seq;
+        }
+        render(doc, d); if (SITE === 'journal') chooseSlots(doc); return d;
+      });
   }
   function addStylesheets(doc) {
     // michaelponders.com: the shared card/page styles plus its own skin, once per page.
@@ -550,7 +561,7 @@
     } else {
       placeSide(doc);
     }
-    load(doc);
+    load(doc, true);
     root.setInterval(function () { if (!motionOff()) load(doc); }, REFRESH_MS);
     root.setInterval(function () { if (!motionOff()) tickAgo(doc); }, 60 * 1000);
     // Motion back on: fetch fresh readings straight away instead of waiting for the next tick.

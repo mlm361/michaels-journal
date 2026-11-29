@@ -114,7 +114,10 @@ Two details I am especially fond of are the rotating avatar in the corner and th
 
 A few things on this site move on their own: the animated sky on the weather card, the clouds, birds and rain in the town square, and the footer counter that ticks every second. Movement like that is fun, but it can make reading hard for people with attention or motion sensitivities.
 
-The site follows [WCAG 2.2.2, Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), from the W3C's Web Content Accessibility Guidelines. In plain words: if something moves, blinks or updates by itself for more than five seconds, next to other content, you must be able to pause, stop or hide it. Otherwise it has to stop by itself within five seconds.
+The site follows [WCAG 2.2.2, Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), from the W3C's Web Content Accessibility Guidelines. In plain words, it has two parts:
+
+- **Movement:** anything that moves, blinks or scrolls by itself, next to other content, must either stop within five seconds or come with a way to pause, stop or hide it.
+- **Updates:** anything that updates by itself, like a ticking counter or live weather readings, needs a way to pause, stop or hide it, or to control how often it updates, however long it runs. The only exception is updating that is essential to what you are doing.
 
 Here is how the site meets it:
 
