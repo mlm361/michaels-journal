@@ -96,7 +96,7 @@ html[data-theme="dark"] .wx-side-title { color: #7fc795; }
 /* Journal motion switch (WCAG 2.2.2): html.motion-off stops every weather animation and
    pauses live updates (static/js/weather.js); the timestamp says so. */
 html.motion-off .wx *, html.motion-off .wx *::before, html.motion-off .wx *::after { animation: none !important; transition: none !important; }
-html.motion-off .wx-ago::after { content: " \00b7 live updates paused"; }
+html.motion-off .wx-ago::after { content: " \00b7  live updates paused"; }
 @media (max-width: 560px) {
   .wx-stats { grid-template-columns: repeat(2, 1fr); }
 }

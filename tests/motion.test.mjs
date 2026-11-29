@@ -132,7 +132,7 @@ test('weather: refresh and "ago" ticks skip while paused; CSS stops the animatio
   assert.match(js, /setInterval\(function \(\) \{ if \(!motionOff\(\)\) tickAgo\(doc\); \}, 60 \* 1000\)/);
   assert.match(js, /if \(reduceMotion \|\| motionOff\(\) \|\| !root\.requestAnimationFrame\)/);
   assert.match(read('static/css/weather.css'), /html\.motion-off \.wx \*, html\.motion-off \.wx \*::before, html\.motion-off \.wx \*::after \{ animation: none !important;/);
-  assert.match(read('static/css/weather.css'), /html\.motion-off \.wx-ago::after \{ content: " \\00b7 live updates paused"; \}/);
+  assert.match(read('static/css/weather.css'), /html\.motion-off \.wx-ago::after \{ content: " \\00b7  live updates paused"; \}/, 'two spaces: the first ends the escape');
   assert.match(read('static/css/weather-page.css'), /html\.motion-off \.wx-animate \.wx-tile \{ opacity: 1; transform: none; \}/);
 });
 
