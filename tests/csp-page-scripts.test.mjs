@@ -19,7 +19,7 @@ const SCRIPT_TAG = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 const PAGES = {
   'templates/archive.html': '/js/page-archive.js',
   'templates/gallery/single.html': '/js/page-gallery-single.js',
-  'templates/gallery-slideshow.html': '/js/page-gallery-slideshow.js',
+  'templates/gallery-slideshow.html': '/js/page-gallery-slideshow.js?v=20261129', // versioned: motion change 2026-11-29
   'themes/ergo/templates/notes.html': '/js/page-notes.js',
   'themes/ergo/templates/partials/pagination.html': '/js/page-pagination.js',
   'themes/ergo/templates/partials/post-share.html': '/js/page-post-share.js',
@@ -91,7 +91,7 @@ test('step 3: every page-*.js is loaded by exactly one template or page, none is
     assert.ok(m, `content/${page}.md: extra_js`);
     return m[1];
   });
-  const referenced = [...Object.values(PAGES).filter((s) => s.startsWith('/js/page-')).map((s) => s.slice(4)), ...fromContent].sort();
+  const referenced = [...Object.values(PAGES).filter((s) => s.startsWith('/js/page-')).map((s) => s.slice(4).replace(/\?v=[\w-]+$/, '')), ...fromContent].sort();
   assert.deepEqual(present, referenced);
   assert.equal(present.length, 11); // 7 from step 3, page-webmentions.js from step 4, 3 pages from step 6
   for (const f of present) {

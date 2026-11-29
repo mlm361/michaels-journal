@@ -117,7 +117,7 @@
         <!-- css: a parser-inserted stylesheet, so the browser waits for it before
              first paint (no unstyled paint, no whole-page layout shift). -->
         <link id="themeCSS" rel="stylesheet" href="{{ config.base_url }}/default.css">
-        <script src="/js/site-theme-init.js"></script>
+        <script src="/js/site-theme-init.js?v=20261129"></script>
 
         <!-- fonts: self-hosted (@font-face in sass/_fonts.scss); nothing is requested from Google -->
         <link rel="preload" href="/fonts/montserrat/montserrat-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -582,8 +582,8 @@
              switched on in Tinylytics Settings, Tracking, Widgets, not on the tag. -->
         <script defer src="https://tinylytics.app/js/script.js" data-site="h2Q2CzgAf-te_SJUBWQ1"></script>
 
-        <script src="/js/site-page.js"></script>
-        <script src="/js/footer-ostrich.js" defer></script>
+        <script src="/js/site-page.js?v=20261129"></script>
+        <script src="/js/footer-ostrich.js?v=20261129" defer></script>
         <script src="/js/weather.js?v=20261129" defer></script>
         {#- JOURNAL-CSP-01 Phase 3 step 5a: the Photo Grid lightbox, only where the new markup is. #}
         {%- if page is defined and "data-pg-open" in page.content %}

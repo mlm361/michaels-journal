@@ -23,7 +23,7 @@ test('footer: the Nostr link opens ditto.pub, the markup shows the still icon, t
   assert.match(img, new RegExp(`\\sdata-anim-src="${ANIM.replace(/\./g, '\\.')}"`));
   assert.match(img, /width="24" height="24"/);
   assert.equal((base.match(/data-anim-src=/g) || []).length, 1, 'exactly one animated icon');
-  assert.equal((base.match(/<script src="\/js\/footer-ostrich\.js" defer><\/script>/g) || []).length, 1);
+  assert.equal((base.match(/<script src="\/js\/footer-ostrich\.js\?v=20261129" defer><\/script>/g) || []).length, 1);
   assert.ok(fs.existsSync(path.join(root, 'static/js/footer-ostrich.js')));
 });
 

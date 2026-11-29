@@ -41,7 +41,7 @@ test('step 2: each layout script loads where its inline code ran', () => {
   };
   // Theme before first paint: blocking (no defer, async or module), right after the #themeCSS link.
   const themeLink = at('<link id="themeCSS"');
-  const init = at('<script src="/js/site-theme-init.js"></script>');
+  const init = at('<script src="/js/site-theme-init.js?v=20261129"></script>');
   assert.ok(themeLink < init && init < at('</head>'));
   assert.doesNotMatch(base.slice(themeLink, init), /<script\b/i, 'nothing runs between the link and the theme script');
   assert.match(base, /<body\{% if page\?\.extra\?\.body_class %\} class="\{\{ page\.extra\.body_class \}\}"\{% endif %\}>/);
@@ -63,7 +63,7 @@ test('step 2: each layout script loads where its inline code ran', () => {
   assert.match(offlineBlock, /<script src="\/js\/site-townsquare-offline\.js"><\/script>/);
 
   // End-of-page enhancements: after the footer, before the deferred weather script.
-  const page = at('<script src="/js/site-page.js"></script>');
+  const page = at('<script src="/js/site-page.js?v=20261129"></script>');
   assert.ok(at('</footer>') < page && page < at('<script src="/js/weather.js'));
 
   // The menu script follows the buttons it binds.
@@ -79,7 +79,7 @@ test('step 2: each layout script loads where its inline code ran', () => {
 test('step 2: every site-*.js the layout loads exists, and none is orphaned', () => {
   const referenced = new Set();
   for (const file of LAYOUT) {
-    for (const m of read(file).matchAll(/src="\/js\/(site-[a-z-]+\.js)"/g)) referenced.add(m[1]);
+    for (const m of read(file).matchAll(/src="\/js\/(site-[a-z-]+\.js)(?:\?v=[\w-]+)?"/g)) referenced.add(m[1]);
   }
   const present = new Set(fs.readdirSync(path.join(root, 'static/js')).filter((f) => /^site-.*\.js$/.test(f)));
   assert.deepEqual([...referenced].sort(), [...present].sort());
