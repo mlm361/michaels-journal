@@ -507,7 +507,9 @@
 
     <body{% if page?.extra?.body_class %} class="{{ page.extra.body_class }}"{% endif %}>
         {% include "menu.html" %}
+        {% if not (page?.extra?.no_side_weather or false) %}
         <aside class="wx wx-side" aria-labelledby="wx-side-title"><p class="wx-side-title" id="wx-side-title">Weather at home</p><div class="wx-slot"></div></aside>
+        {% endif %}
 
         <main id="main-content">
         {% block content %} {% endblock content %}
