@@ -95,6 +95,8 @@
     function open(src) { ovImg.src = src; ov.classList.add('is-open'); ov.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; }
     function close() { ov.classList.remove('is-open'); ov.setAttribute('aria-hidden', 'true'); ovImg.src = ''; document.body.style.overflow = ''; }
     content.addEventListener('click', function (e) {
+      // Areas marked data-no-lightbox (the colophon's validator buttons) keep their links.
+      if (e.target.closest && e.target.closest('[data-no-lightbox]')) return;
       var a = e.target.closest ? e.target.closest('a') : null;
       var img = e.target.closest ? e.target.closest('img') : null;
       var src = null;

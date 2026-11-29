@@ -6,7 +6,7 @@ template = "page.html"
 no_kudos = true
 skip_feed = true
 body_class = "colophon-theme-page"
-extra_css = ["/css/colophon.css?v=20261129-motion-1", "/css/badges.css?v=20261129-2"]
+extra_css = ["/css/colophon.css?v=20261129-motion-1", "/css/badges.css?v=20261129-3"]
 +++
 
 <div class="colophon-page">
@@ -151,7 +151,7 @@ A recent cleanup fixed a number of long-standing HTML and CSS issues, including 
 
 The validation links below point to live checks for HTML, CSS, all three feeds, security observations, and the standard.site records that connect posts here to the AT Protocol. The motion badge links to the section above that explains it. The Atom, RSS and CSS buttons are the W3C validators' own official badges. The HTML5 and JSON Feed buttons are mine, drawn in the same classic style, because those checks do not publish one; the rest of the badges are mine too. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
 
-<div class="official-badges" aria-label="Validator buttons">
+<div class="official-badges" data-no-lightbox aria-label="Validator buttons">
   <a href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Fatom.xml"><img src="/img/badges/w3c-valid-atom.avif" width="88" height="31" alt="Valid Atom 1.0"></a>
   <a href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Frss.xml"><img src="/img/badges/w3c-valid-rss.avif" width="88" height="31" alt="Valid RSS"></a>
   <a href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fmichaelreflects.com%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=en"><img src="/img/badges/w3c-valid-css.avif" width="88" height="31" alt="Valid CSS"></a>

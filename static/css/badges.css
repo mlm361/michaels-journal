@@ -99,3 +99,8 @@ html[data-theme="dark"] .status-badge {
   height: 31px;
   image-rendering: pixelated;
 }
+
+/* The buttons are links, not photos: beat the post zoom cursor (.e-content img). */
+.official-badges a img {
+  cursor: pointer;
+}

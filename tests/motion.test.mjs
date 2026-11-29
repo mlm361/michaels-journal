@@ -130,6 +130,40 @@ test('display menu: opens and closes, Escape closes and returns focus, outside c
   assert.equal(panel.hidden, true);
 });
 
+test('photo zoom: skips [data-no-lightbox] areas so the validator buttons keep their links', () => {
+  const src = read('static/js/site-page.js');
+  let handler = null;
+  const appended = [];
+  const ovImg = {};
+  const open = new Set();
+  const ovClasses = { add: (n) => open.add(n), remove: (n) => open.delete(n), contains: (n) => open.has(n) };
+  const ov = { classList: ovClasses, setAttribute() {}, addEventListener() {}, querySelector: () => ovImg };
+  const content = { addEventListener: (type, fn) => { if (type === 'click') handler = fn; } };
+  const document = {
+    documentElement: { classList: classList() },
+    body: { appendChild: (n) => appended.push(n), style: {} },
+    createElement: () => ov,
+    addEventListener() {}, getElementById: () => null, querySelectorAll: () => [],
+    querySelector: (sel) => (sel === '.e-content' ? content : null),
+  };
+  vm.runInNewContext(src, { document, window: { addEventListener() {}, scrollY: 0 }, Date, Math, setInterval: () => 1, clearInterval() {} });
+  assert.ok(handler, 'the zoom binds to the post body');
+  const click = (inMarked, href) => {
+    const link = { href, getAttribute: () => href };
+    const img = { currentSrc: '/img/badges/w3c-valid-css.avif', closest: (s) => (s === 'a' ? link : null) };
+    const target = { closest: (s) => (s === '[data-no-lightbox]' ? (inMarked ? {} : null) : s === 'a' ? link : s === 'img' ? img : null) };
+    let prevented = false;
+    handler({ target, preventDefault: () => { prevented = true; } });
+    return prevented;
+  };
+  assert.equal(click(true, 'https://jigsaw.w3.org/css-validator/'), false, 'a marked button follows its link');
+  assert.equal(ov.classList.contains('is-open'), false);
+  assert.equal(click(false, 'https://example.com/page'), true, 'an unmarked post image still opens the zoom');
+  assert.equal(ov.classList.contains('is-open'), true);
+  assert.match(read('content/colophon.md'), /<div class="official-badges" data-no-lightbox aria-label="Validator buttons">/);
+  assert.match(read('static/css/badges.css'), /\.official-badges a img \{\n  cursor: pointer;/);
+});
+
 test('uptime counter: ticks only while motion is on', () => {
   const src = read('static/js/site-page.js');
   const timers = new Map();
