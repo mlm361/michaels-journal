@@ -6,7 +6,7 @@ template = "page.html"
 no_kudos = true
 skip_feed = true
 body_class = "colophon-theme-page"
-extra_css = ["/css/colophon.css?v=20260522-dark-2"]
+extra_css = ["/css/colophon.css?v=20261129-motion-1", "/css/badges.css?v=20261129-1"]
 +++
 
 <div class="colophon-page">
@@ -86,7 +86,7 @@ The site is made from a few small pieces working together.
 
 ## IndieWeb
 
-The site leans into IndieWeb ideas. Posts include h-entry style markup, the Atom feed lives at /atom.xml, and the JSON Feed lives at /feed.json.
+The site leans into IndieWeb ideas. Posts include h-entry style markup, the Atom feed lives at /atom.xml, the RSS feed lives at /rss.xml, and the JSON Feed lives at /feed.json.
 
 New Webmentions now arrive through a Cloudflare public edge at a receiver I operate. My receiver verifies the source link and sends the event into my self-hosted personal inbox app. webmention.io, the hosted service that handled this job for years, still serves the older mentions that live there, and both sources appear together under each post.
 
@@ -110,6 +110,28 @@ Body text is set in Montserrat, and the post metadata line uses Raleway. I picke
 
 Two details I am especially fond of are the rotating avatar in the corner and the footer counter showing how long the site has been online. Neither is necessary, which is probably why I like them so much.
 
+## Motion
+
+A few things on this site move on their own: the animated sky on the weather card, the clouds, birds and rain in the town square, and the footer counter that ticks every second. Movement like that is fun, but it can make reading hard for people with attention or motion sensitivities.
+
+The site follows [WCAG 2.2.2, Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), from the W3C's Web Content Accessibility Guidelines. In plain words: if something moves, blinks or updates by itself for more than five seconds, next to other content, you must be able to pause, stop or hide it. Otherwise it has to stop by itself within five seconds.
+
+Here is how the site meets it:
+
+- **The Pause motion button** at the top of every page stops all of it at once: the weather animations, the town square's scenery, the ticking counter, live weather updates, the gallery slideshow, and any video that is playing. Your browser remembers the choice, and pressing the button again brings the motion back.
+- **If your device asks for reduced motion,** the site starts with motion paused.
+- **Some things stop by themselves:** the Nostr ostrich in the footer plays for about four seconds when it scrolls into view, and a video clip on a home page card plays for four seconds when it comes into view.
+- **Some things have their own controls:** the gallery slideshow has a Pause button, the looping clips in a few older posts have play and pause controls, and the town square has its own on and off switch that hides it.
+
+Short effects that only run when you click something, like opening a photo, are not covered by the rule.
+
+Try it: press **Pause motion** at the top of this page and the footer counter stops ticking. Or play the ostrich here, once, for four seconds:
+
+<div class="motion-demo">
+  <img id="ostrich-demo" src="https://media.mitchelltribe.xyz/site/img/nostr-icon.avif" width="48" height="48" alt="The Nostr ostrich">
+  <button type="button" class="motion-demo-button" data-ostrich-replay="ostrich-demo">Play the ostrich</button>
+</div>
+
 ## Privacy
 
 There are no ads or advertising trackers. I prefer a site that feels like a place to read, not a place to be measured. But there are plenty of interaction points, like a water cooler for civil, polite dialogue.
@@ -124,7 +146,7 @@ I would rather the validators be bored than have the site break in small, avoida
 
 A recent cleanup fixed a number of long-standing HTML and CSS issues, including missing attributes, duplicate values, outdated embed markup, and other small errors that are easy to live with until you finally stop ignoring them.
 
-The validation links below point to live checks for HTML, CSS, feed output, security observations, and the standard.site records that connect posts here to the AT Protocol. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
+The validation links below point to live checks for HTML, CSS, all three feeds, security observations, and the standard.site records that connect posts here to the AT Protocol. The motion badge links to the section above that explains it. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
 
 <div class="badge-wall" aria-label="Site validation and standards badges">
   <a class="status-badge status-w3c" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fmichaelreflects.com%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=en">
@@ -132,6 +154,15 @@ The validation links below point to live checks for HTML, CSS, feed output, secu
   </a>
   <a class="status-badge status-w3c" href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Fatom.xml">
     <span>W3C</span><strong>Valid Atom</strong>
+  </a>
+  <a class="status-badge status-w3c" href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Frss.xml">
+    <span>W3C</span><strong>Valid RSS</strong>
+  </a>
+  <a class="status-badge status-check" href="https://validator.jsonfeed.org/?url=https%3A%2F%2Fmichaelreflects.com%2Ffeed.json">
+    <span>JSON Feed</span><strong>Valid</strong>
+  </a>
+  <a class="status-badge status-check" href="#motion">
+    <span>WCAG 2.2.2</span><strong>Pause, Stop, Hide</strong>
   </a>
   <a class="status-badge status-check" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fmichaelreflects.com%2F">
     <span>Nu HTML</span><strong>Checked</strong>

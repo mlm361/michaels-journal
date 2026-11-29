@@ -100,6 +100,51 @@
   }
 }
 
+/* ── Motion switch (WCAG 2.2.2 Pause, Stop, Hide) ─────────────────────
+   html.motion-off is set by /js/site-theme-init.js before the first paint and toggled by
+   /js/site-motion.js. Visible at every width: on narrow screens it shrinks to its icon. */
+
+.motion-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid $outline;
+  border-radius: 20px;
+  background: transparent;
+  color: $text;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: 'Montserrat', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+  margin-left: auto;
+
+  &:hover {
+    background: $accent;
+    border-color: darken($accent, 6%);
+    color: $background;
+  }
+
+  .motion-icon {
+    font-size: 0.9rem;
+    line-height: 1;
+  }
+}
+
+html.motion-off .motion-toggle {
+  border-color: $accent;
+}
+
+/* TownSquare: freeze its scene animations (clouds, birds, rain). Its own on/off switch hides it. */
+html.motion-off #townsquare-root *,
+html.motion-off #townsquare-root *::before,
+html.motion-off #townsquare-root *::after {
+  animation-play-state: paused !important;
+}
+
 /* ── Mobile Hamburger ─────────────────────────────────────────────── */
 
 .top-nav-hamburger {
@@ -160,4 +205,21 @@
   }
 
   .theme-toggle { display: none; }
+
+  .motion-toggle {
+    display: flex;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.6rem;
+    margin-left: 0;
+  }
+  .motion-toggle .motion-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }

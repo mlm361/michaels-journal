@@ -32,8 +32,15 @@
     var el = document.getElementById('blog-uptime');
     if (el) el.textContent = 'This blog has been running for: ' + parts.join(', ') + '.';
   }
+  // WCAG 2.2.2: the counter ticks only while motion is on (see /js/site-motion.js).
+  var uptimeTimer = null;
+  function startUptime() { if (!uptimeTimer) uptimeTimer = setInterval(updateUptime, 1000); }
+  function stopUptime() { if (uptimeTimer) { clearInterval(uptimeTimer); uptimeTimer = null; } }
   updateUptime();
-  setInterval(updateUptime, 1000);
+  if (!document.documentElement.classList.contains('motion-off')) startUptime();
+  document.addEventListener('journal:motion', function (e) {
+    if (e.detail && e.detail.off) { stopUptime(); } else { updateUptime(); startUptime(); }
+  });
 
   (function () {
     var button = document.getElementById('scrollToTop');

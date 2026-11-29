@@ -83,7 +83,7 @@ test('step 2: every site-*.js the layout loads exists, and none is orphaned', ()
   }
   const present = new Set(fs.readdirSync(path.join(root, 'static/js')).filter((f) => /^site-.*\.js$/.test(f)));
   assert.deepEqual([...referenced].sort(), [...present].sort());
-  assert.equal(present.size, 6);
+  assert.equal(present.size, 7); // 7th: site-motion.js (WCAG 2.2.2 motion switch, 2026-11-29)
 });
 
 test('step 2: reply pages keep one binding of the menu buttons (site-menu.js), not two', () => {

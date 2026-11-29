@@ -1,0 +1,217 @@
+// JOURNAL-MOTION-01 (WCAG 2.2.2 Pause, Stop, Hide): the top-bar motion switch, what it stops,
+// the home-card and in-post clips, the colophon section and badges, the RSS author fix and the
+// removed IE meta.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const root = path.resolve(import.meta.dirname, '..');
+const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
+
+function classList(initial = []) {
+  const set = new Set(initial);
+  return {
+    set,
+    contains: (n) => set.has(n),
+    toggle(name, force) {
+      const on = force === undefined ? !set.has(name) : Boolean(force);
+      if (on) set.add(name); else set.delete(name);
+      return on;
+    },
+  };
+}
+function storage(entries = []) {
+  const map = new Map(entries);
+  const writes = [];
+  return { writes, getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => { writes.push([k, v]); map.set(k, String(v)); } };
+}
+
+function runInit({ saved, reduce = false } = {}) {
+  const html = { classList: classList(), dataset: {} };
+  const localStorage = storage(saved === undefined ? [] : [['journal-motion', saved]]);
+  const document = { documentElement: html, getElementById: () => ({ href: '' }) };
+  const context = { document, localStorage };
+  if (reduce !== null) context.matchMedia = (q) => ({ matches: reduce && q === '(prefers-reduced-motion: reduce)' });
+  vm.runInNewContext(read('static/js/site-theme-init.js'), context);
+  return html.classList.set.has('motion-off');
+}
+
+test('init: a saved choice wins; with none, follow the reduced-motion setting', () => {
+  assert.equal(runInit({}), false);
+  assert.equal(runInit({ reduce: true }), true);
+  assert.equal(runInit({ saved: 'off' }), true);
+  assert.equal(runInit({ saved: 'on', reduce: true }), false);
+  assert.equal(runInit({ saved: 'junk', reduce: true }), true);
+  assert.equal(runInit({ reduce: null }), false, 'no matchMedia: motion stays on');
+});
+
+function runSwitch({ off = false } = {}) {
+  const html = { classList: classList(off ? ['motion-off'] : []) };
+  const listeners = {};
+  const btn = {
+    attrs: {}, title: '',
+    icon: { textContent: '' }, text: { textContent: '' },
+    querySelector(sel) { return sel === '.motion-icon' ? this.icon : sel === '.motion-label' ? this.text : null; },
+    setAttribute(k, v) { this.attrs[k] = v; },
+    addEventListener(type, fn) { listeners[type] = fn; },
+  };
+  const video = { paused: false, pause() { this.paused = true; } };
+  const events = [];
+  const localStorage = storage();
+  const document = {
+    documentElement: html,
+    readyState: 'complete',
+    getElementById: (id) => (id === 'motion-toggle' ? btn : null),
+    querySelectorAll: (sel) => (sel === 'video' ? [video] : []),
+    dispatchEvent: (e) => events.push(e),
+    addEventListener() {},
+  };
+  function CustomEvent(type, init) { this.type = type; this.detail = init.detail; }
+  vm.runInNewContext(read('static/js/site-motion.js'), { document, localStorage, CustomEvent, window: {}, setTimeout });
+  return { html, btn, click: () => listeners.click(), video, events, localStorage };
+}
+
+test('switch: labels the button, toggles the class, saves the choice, pauses video, announces it', () => {
+  const r = runSwitch();
+  assert.equal(r.btn.text.textContent, 'Pause motion');
+  assert.equal(r.btn.attrs['aria-label'], 'Pause motion');
+  r.click();
+  assert.ok(r.html.classList.set.has('motion-off'));
+  assert.equal(r.btn.text.textContent, 'Play motion');
+  assert.deepEqual(r.localStorage.writes, [['journal-motion', 'off']]);
+  assert.equal(r.video.paused, true);
+  assert.equal(r.events.length, 1);
+  assert.equal(r.events[0].type, 'journal:motion');
+  assert.deepEqual({ ...r.events[0].detail }, { off: true });
+  r.click();
+  assert.ok(!r.html.classList.set.has('motion-off'));
+  assert.deepEqual(r.localStorage.writes.at(-1), ['journal-motion', 'on']);
+  assert.deepEqual({ ...r.events[1].detail }, { off: false });
+  assert.equal(runSwitch({ off: true }).btn.text.textContent, 'Play motion');
+});
+
+test('markup: the switch is in the menu every page uses, after site-menu.js', () => {
+  const menu = read('templates/menu.html');
+  assert.match(menu, /<button class="motion-toggle" id="motion-toggle" type="button" aria-label="Pause motion">/);
+  assert.ok(menu.indexOf('/js/site-menu.js') < menu.indexOf('<script src="/js/site-motion.js"></script>'));
+  const scss = read('themes/ergo/sass/_menu.scss');
+  const mobile = scss.slice(scss.indexOf('@media (max-width: 1200px)'));
+  assert.match(mobile, /\.motion-toggle \{\s*display: flex;/, 'stays visible on narrow screens');
+  assert.match(scss, /html\.motion-off #townsquare-root \*/);
+});
+
+test('uptime counter: ticks only while motion is on', () => {
+  const src = read('static/js/site-page.js');
+  const timers = new Map();
+  let nextId = 1;
+  const listeners = {};
+  const html = { classList: classList(['motion-off']) };
+  const document = {
+    documentElement: html,
+    addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); },
+    getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
+  };
+  const context = {
+    document, window: { addEventListener() {}, scrollY: 0 }, Date, Math,
+    setInterval: (fn, ms) => { const id = nextId++; timers.set(id, ms); return id; },
+    clearInterval: (id) => timers.delete(id),
+  };
+  vm.runInNewContext(src, context);
+  assert.equal(timers.size, 0, 'paused at load: no ticking');
+  listeners['journal:motion'].forEach((fn) => fn({ detail: { off: false } }));
+  assert.deepEqual([...timers.values()], [1000]);
+  listeners['journal:motion'].forEach((fn) => fn({ detail: { off: true } }));
+  assert.equal(timers.size, 0);
+});
+
+test('weather: refresh and "ago" ticks skip while paused; CSS stops the animations and says so', () => {
+  const js = read('static/js/weather.js');
+  assert.match(js, /setInterval\(function \(\) \{ if \(!motionOff\(\)\) load\(doc\); \}, REFRESH_MS\)/);
+  assert.match(js, /setInterval\(function \(\) \{ if \(!motionOff\(\)\) tickAgo\(doc\); \}, 60 \* 1000\)/);
+  assert.match(js, /if \(reduceMotion \|\| motionOff\(\) \|\| !root\.requestAnimationFrame\)/);
+  assert.match(read('static/css/weather.css'), /html\.motion-off \.wx \*, html\.motion-off \.wx \*::before, html\.motion-off \.wx \*::after \{ animation: none !important;/);
+  assert.match(read('static/css/weather.css'), /html\.motion-off \.wx-ago::after \{ content: " \\00b7 live updates paused"; \}/);
+  assert.match(read('static/css/weather-page.css'), /html\.motion-off \.wx-animate \.wx-tile \{ opacity: 1; transform: none; \}/);
+});
+
+test('clips: home cards have no autoplay or loop; the three post clips have controls', () => {
+  const index = read('themes/ergo/templates/index.html');
+  assert.doesNotMatch(index, /<video[^>]*\bautoplay\b[^>]*\bloop\b/);
+  assert.match(index, /<video class="post-card-img" data-card-clip muted playsinline/);
+  for (const f of ['2015-12-24-remember.md', '2019-09-01-hurricane-dorian.md', '2023-04-09-easter-celebrating-the-resurrection-of-jesus-christ.md']) {
+    assert.match(read(`content/blog/${f}`), /<video autoplay loop muted playsinline controls /);
+  }
+  const looping = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(rel);
+      else if (rel.endsWith('.md') && /<video(?![^>]*\bcontrols\b)[^>]*\bautoplay\b[^>]*>/.test(read(rel))) looping.push(rel);
+    }
+  };
+  walk('content');
+  assert.deepEqual(looping, [], 'every autoplaying clip in content has controls');
+});
+
+test('ostrich: stays still while motion is paused; the colophon demo plays once for 4.5 s on request', () => {
+  const src = read('static/js/footer-ostrich.js');
+  let observed = 0;
+  const footer = { attrs: { src: 'still', 'data-anim-src': 'anim' }, getAttribute(n) { return this.attrs[n]; } };
+  const demo = { src: 'still-demo', getAttribute: () => 'still-demo' };
+  const btnListeners = {};
+  const btn = { disabled: false, getAttribute: () => 'ostrich-demo', addEventListener: (t, fn) => { btnListeners[t] = fn; } };
+  const timers = [];
+  const document = {
+    documentElement: { classList: classList(['motion-off']) },
+    querySelector: (sel) => (sel === 'img[data-anim-src]' ? footer : null),
+    querySelectorAll: (sel) => (sel === '[data-ostrich-replay]' ? [btn] : []),
+    getElementById: (id) => (id === 'ostrich-demo' ? demo : null),
+  };
+  function IntersectionObserver() { this.observe = () => { observed++; }; }
+  const window = { IntersectionObserver, matchMedia: () => ({ matches: false }) };
+  vm.runInNewContext(src, { document, window, IntersectionObserver, Array, Date, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {} });
+  assert.equal(observed, 0, 'paused: the footer icon is never watched');
+  btnListeners.click();
+  assert.match(demo.src, /^anim#\d+$/);
+  assert.equal(btn.disabled, true);
+  assert.equal(timers.at(-1).ms, 4500);
+  timers.at(-1).fn();
+  assert.equal(demo.src, 'still-demo');
+  assert.equal(btn.disabled, false);
+  assert.doesNotMatch(read('content/colophon.md'), /data-anim-src/, 'the demo must not take over the footer icon');
+});
+
+test('slideshow: starts paused and pauses again when motion is off', () => {
+  const src = read('static/js/page-gallery-slideshow.js');
+  assert.match(src, /if \(document\.documentElement\.classList\.contains\('motion-off'\)\) pause\(\);/);
+  assert.match(src, /addEventListener\('journal:motion', function \(e\) \{\s*if \(e\.detail && e\.detail\.off && isPlaying\) pause\(\);/);
+});
+
+test('colophon and privacy: the motion section, the feed and motion badges, the privacy badges', () => {
+  const col = read('content/colophon.md');
+  assert.match(col, /^## Motion$/m);
+  assert.match(col, /https:\/\/www\.w3\.org\/WAI\/WCAG22\/Understanding\/pause-stop-hide\.html/);
+  for (const href of [
+    'https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Fatom.xml',
+    'https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Frss.xml',
+    'https://validator.jsonfeed.org/?url=https%3A%2F%2Fmichaelreflects.com%2Ffeed.json',
+    '#motion',
+  ]) assert.ok(col.includes(`href="${href}"`), href);
+  assert.match(col, /\/css\/badges\.css/);
+  const priv = read('content/privacy.md');
+  assert.match(priv, /\/css\/badges\.css/);
+  assert.match(priv, /<span>Cookies<\/span><strong>None set<\/strong>/);
+  assert.match(priv, /### Settings saved in your browser/);
+  assert.doesNotMatch(read('static/css/colophon.css'), /\.status-badge \{/, 'badge styles live in badges.css only');
+  assert.match(read('static/css/badges.css'), /\.status-badge \{/);
+});
+
+test('feeds and head: RSS names the author with dc:creator; the IE meta is gone', () => {
+  const rss = read('templates/rss.xml');
+  assert.match(rss, /xmlns:dc="http:\/\/purl\.org\/dc\/elements\/1\.1\/"/);
+  assert.match(rss, /<dc:creator>/);
+  assert.doesNotMatch(rss, /<author>{%/);
+  assert.doesNotMatch(read('themes/ergo/templates/base.html'), /X-UA-Compatible/);
+});

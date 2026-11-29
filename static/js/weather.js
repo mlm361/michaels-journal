@@ -258,9 +258,15 @@
     }
   }
   var reduceMotion = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Journal motion switch (WCAG 2.2.2): html.motion-off pauses animation and live updates.
+  // michaelponders.com never sets the class, so it is unaffected.
+  function motionOff() {
+    var de = root.document && root.document.documentElement;
+    return !!(de && de.classList && de.classList.contains('motion-off'));
+  }
   function countUp(el, to) {
     if (!el || to === null) return;
-    if (reduceMotion || !root.requestAnimationFrame) { el.textContent = String(Math.round(to)); return; }
+    if (reduceMotion || motionOff() || !root.requestAnimationFrame) { el.textContent = String(Math.round(to)); return; }
     var from = to - 6, start = null;
     function step(ts) {
       if (start === null) start = ts;
@@ -545,8 +551,10 @@
       placeSide(doc);
     }
     load(doc);
-    root.setInterval(function () { load(doc); }, REFRESH_MS);
-    root.setInterval(function () { tickAgo(doc); }, 60 * 1000);
+    root.setInterval(function () { if (!motionOff()) load(doc); }, REFRESH_MS);
+    root.setInterval(function () { if (!motionOff()) tickAgo(doc); }, 60 * 1000);
+    // Motion back on: fetch fresh readings straight away instead of waiting for the next tick.
+    if (doc.addEventListener) doc.addEventListener('journal:motion', function (e) { if (!(e.detail && e.detail.off)) load(doc); });
     if (SITE === 'journal') {
       var t = null;
       root.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { chooseSlots(doc); }, 150); });

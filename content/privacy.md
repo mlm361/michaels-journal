@@ -6,12 +6,12 @@ template = "page.html"
 no_kudos = true
 skip_feed = true
 body_class = "privacy-policy-page"
-extra_css = ["/css/privacy-policy.css?v=20260522-privacy-dark-1"]
+extra_css = ["/css/privacy-policy.css?v=20260522-privacy-dark-1", "/css/badges.css?v=20261129-1"]
 +++
 
 <img src="/img/privacy-policy.png" alt="Privacy Policy" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:1.5rem;">
 
-*Last Updated: November 19, 2026*
+*Last Updated: November 29, 2026*
 
 This Privacy Policy describes how I (the owner of this blog) use and protect any information collected when you visit **Michael's Journal**, hosted at `michaelreflects.com` and originally available at `michaels-journal.pages.dev`. This is a personal blog where I share my opinions, reviews, and thoughts on a variety of subjects; these opinions are mine alone and are subject to change.
 
@@ -97,10 +97,30 @@ The weather card and the [Weather](/weather/) page load one small file, `/weathe
 
 The forecast comes from the Tempest forecast service, and the UV index and air quality figures come from [WeatherAPI.com](https://www.weatherapi.com/). Your browser never contacts Tempest or WeatherAPI.com; my own software at home fetches them and includes them in the snapshot. My other blog, michaelponders.com, shows the same weather card, so its visitors' browsers request this same file from michaelreflects.com.
 
+### Settings saved in your browser
+
+Two display choices are saved in your browser's local storage for this site: light or dark theme, and whether motion is paused (the **Pause motion** button at the top of every page). They stay in your browser, are never sent to me or anyone else, and can be removed using your browser's site-data controls.
+
 ---
 
 ## 3. Data I Do Not Collect
 
+<div class="badge-wall" aria-label="Privacy badges">
+  <a class="status-badge status-check" href="#3-data-i-do-not-collect">
+    <span>Cookies</span><strong>None set</strong>
+  </a>
+  <a class="status-badge status-check" href="#3-data-i-do-not-collect">
+    <span>Ads</span><strong>None</strong>
+  </a>
+  <a class="status-badge status-check" href="#3-data-i-do-not-collect">
+    <span>Ad trackers</span><strong>None</strong>
+  </a>
+  <a class="status-badge status-check" href="#fonts-icons-and-page-features">
+    <span>Fonts</span><strong>Hosted here</strong>
+  </a>
+</div>
+
+- This site sets no cookies. That includes Tinylytics, Cloudflare Web Analytics, the town square and the weather card, which I last checked on November 29, 2026.
 - I do not use Google Analytics or advertising-based analytics. The site uses only the Tinylytics, Cloudflare Web Analytics, and TownSquare operational measurements disclosed above.
 - I do not run ads.
 - I do not operate an account-based comment system.

@@ -2,7 +2,6 @@
 <html lang="en">
     <head>
         {% block head %}
-        <meta http-equiv="X-UA-Compatible" content="IE=edge" >
         <meta http-equiv="content-type" content="text/html; charset=utf-8">
 
         <!-- SEO -->
@@ -123,7 +122,7 @@
         <!-- fonts: self-hosted (@font-face in sass/_fonts.scss); nothing is requested from Google -->
         <link rel="preload" href="/fonts/montserrat/montserrat-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
         <!-- Weather at home widget (static/js/weather.js reads /weather.json) -->
-        <link rel="stylesheet" href="/css/weather.css?v=20261119">
+        <link rel="stylesheet" href="/css/weather.css?v=20261129">
         {% endblock head %}
 
         {% block rss %}
@@ -585,7 +584,7 @@
 
         <script src="/js/site-page.js"></script>
         <script src="/js/footer-ostrich.js" defer></script>
-        <script src="/js/weather.js?v=20261119" defer></script>
+        <script src="/js/weather.js?v=20261129" defer></script>
         {#- JOURNAL-CSP-01 Phase 3 step 5a: the Photo Grid lightbox, only where the new markup is. #}
         {%- if page is defined and "data-pg-open" in page.content %}
         <script src="/js/photo-grid.js" defer></script>

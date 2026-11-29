@@ -97,5 +97,12 @@
     }
   });
 
+  // Top-bar motion switch (WCAG 2.2.2): start paused when motion is off, pause when it is
+  // turned off. Turning motion back on leaves the slideshow to its own Play button.
+  if (document.documentElement.classList.contains('motion-off')) pause();
+  document.addEventListener('journal:motion', function (e) {
+    if (e.detail && e.detail.off && isPlaying) pause();
+  });
+
   show(0);
 })();

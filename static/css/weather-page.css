@@ -125,6 +125,11 @@ html[data-theme="dark"] .wx-moon .wx-moon-img { box-shadow: 0 10px 24px rgba(0, 
   .wx-animate .wx-area { opacity: 1; }
   .wx-animate .wx-rb { transform: none; }
 }
+/* Journal motion switch (WCAG 2.2.2): the same finished, still state when motion is paused. */
+html.motion-off .wx-animate .wx-tile { opacity: 1; transform: none; }
+html.motion-off .wx-animate .wx-line { stroke-dashoffset: 0; }
+html.motion-off .wx-animate .wx-area { opacity: 1; }
+html.motion-off .wx-animate .wx-rb { transform: none; }
 @media (max-width: 900px) { body.weather-theme-page::after { display: none; } .wx-h2::after { display: none; } }
 @media (max-width: 560px) {
   .wx-hero .wx-row { grid-template-columns: 1fr; text-align: center; }

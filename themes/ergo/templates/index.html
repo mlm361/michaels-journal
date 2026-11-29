@@ -314,7 +314,8 @@
       <div class="post-card-main">
         {% if _card_video %}
         <a href="{{ page.permalink }}" class="post-card-img-wrap">
-          <video class="post-card-img" autoplay loop muted playsinline preload="metadata" style="object-position: {{ _card_position }};">
+          {#- WCAG 2.2.2: no autoplay or loop here; /js/site-motion.js plays the clip once it is in view, for 4 s. #}
+          <video class="post-card-img" data-card-clip muted playsinline preload="metadata" style="object-position: {{ _card_position }};">
             <source src="{{ _card_video }}" type="video/mp4">
           </video>
         </a>
