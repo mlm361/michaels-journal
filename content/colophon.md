@@ -146,23 +146,19 @@ I would rather the validators be bored than have the site break in small, avoida
 
 A recent cleanup fixed a number of long-standing HTML and CSS issues, including missing attributes, duplicate values, outdated embed markup, and other small errors that are easy to live with until you finally stop ignoring them.
 
-The validation links below point to live checks for HTML, CSS, all three feeds, security observations, and the standard.site records that connect posts here to the AT Protocol. The motion badge links to the section above that explains it. The three classic buttons are the W3C validators' own official badges; the rest are mine, because those checks do not offer one. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
+The validation links below point to live checks for HTML, CSS, all three feeds, security observations, and the standard.site records that connect posts here to the AT Protocol. The motion badge links to the section above that explains it. The Atom, RSS and CSS buttons are the W3C validators' own official badges. The HTML5 and JSON Feed buttons are mine, drawn in the same classic style, because those checks do not publish one; the rest of the badges are mine too. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
 
-<div class="official-badges" aria-label="Official W3C validator badges">
+<div class="official-badges" aria-label="Validator buttons">
   <a href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Fatom.xml"><img src="/img/badges/w3c-valid-atom.avif" width="88" height="31" alt="Valid Atom 1.0"></a>
   <a href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Frss.xml"><img src="/img/badges/w3c-valid-rss.avif" width="88" height="31" alt="Valid RSS"></a>
   <a href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fmichaelreflects.com%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=en"><img src="/img/badges/w3c-valid-css.avif" width="88" height="31" alt="Valid CSS"></a>
+  <a href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fmichaelreflects.com%2F"><img src="/img/badges/journal-valid-html5.avif" width="88" height="31" alt="Valid HTML5"></a>
+  <a href="https://validator.jsonfeed.org/?url=https%3A%2F%2Fmichaelreflects.com%2Ffeed.json"><img src="/img/badges/journal-valid-jsonfeed.avif" width="88" height="31" alt="Valid JSON Feed"></a>
 </div>
 
 <div class="badge-wall" aria-label="Site validation and standards badges">
-  <a class="status-badge status-check" href="https://validator.jsonfeed.org/?url=https%3A%2F%2Fmichaelreflects.com%2Ffeed.json">
-    <span>JSON Feed</span><strong>Valid</strong>
-  </a>
   <a class="status-badge status-check" href="#motion">
     <span>WCAG 2.2.2</span><strong>Pause, Stop, Hide</strong>
-  </a>
-  <a class="status-badge status-check" href="https://validator.w3.org/nu/?doc=https%3A%2F%2Fmichaelreflects.com%2F">
-    <span>Nu HTML</span><strong>Checked</strong>
   </a>
   <a class="status-badge status-check" href="https://developer.mozilla.org/en-US/observatory/analyze?host=michaelreflects.com">
     <span>MDN</span><strong>Observed</strong>
@@ -204,6 +200,7 @@ This site exists because of the work of other people whose tools made it possibl
 * NASA's Lunar Reconnaissance Orbiter team (NASA/GSFC/Arizona State University), whose public-domain photo of the moon's near side is the basis of the moon pictures on the Weather page.
 * Dave Winer, whose work on RSS gave the web its feeds and made a site like this one worth following, and Sam Ruby, Mark Nottingham, and Robert Sayre, whose work with the IETF community produced the Atom format this site publishes.
 * JSON Feed by Brent Simmons and Manton Reece, the other feed this site publishes.
+* The W3C, whose feed and CSS validators supply the official Valid Atom, Valid RSS and Valid CSS buttons, and whose [HTML5 logo](https://www.w3.org/html/logo/) (CC BY 3.0) the shield on my Valid HTML5 button is drawn after.
 * Cloudflare Pages for hosting and deployment.
 * The wider IndieWeb community for continuing to keep the small web alive. Special mention goes to Manton Reece of Micro.blog and Vincent Ritter of Scribbles.page, whose IndieWeb principles helped guide the structure of this website.
 * AI, including ChatGPT, Claude, Codex, and other cloud or local AI models, helps me maintain this site for full transparency, but it does not publish any content that is not made by me. These tools help with theming, maintenance, editing, proofreading, alt text, and feature image creation. But I cannot stress this enough: they make no posts of their own. All posts are mine and mine alone.
