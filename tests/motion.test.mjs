@@ -99,12 +99,19 @@ test('markup: both switches sit in the display menu every page uses, after site-
   assert.match(panel, /<button class="motion-toggle" id="motion-toggle" type="button" aria-label="Pause motion">/);
   assert.match(panel, /<button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">/);
   assert.ok(menu.indexOf('/js/site-menu.js') < menu.indexOf('<script src="/js/site-motion.js"></script>'));
-  const scss = read('themes/ergo/sass/_menu.scss');
-  assert.match(scss, /\.nav-settings \{\s*position: absolute;\s*top: 50%;\s*right: 1rem;/, 'pinned to the right end of the fixed bar');
-  assert.match(scss, /&\[hidden\] \{ display: none; \}/);
-  const mobile = scss.slice(scss.indexOf('@media (max-width: 1200px)'));
-  assert.match(mobile, /\.nav-settings-panel \.theme-toggle \{ display: flex; \}/, 'light/dark reachable on phones');
-  assert.match(scss, /html\.motion-off #townsquare-root \*/);
+  // The rules live in their own versioned file, loaded right after #themeCSS, so a cached
+  // default.css/dark.css (max-age 14400) cannot hide the new control (Sally R4 P2).
+  const css = read('static/css/nav-settings.css');
+  assert.match(css, /\.nav-settings \{\s*position: absolute;\s*top: 50%;\s*right: 1rem;/, 'pinned to the right end of the fixed bar');
+  assert.match(css, /\.nav-settings-panel\[hidden\] \{ display: none; \}/);
+  assert.match(css, /\.nav-settings-panel \.theme-toggle,\s*\.nav-settings-panel \.motion-toggle \{\s*display: flex;/, 'light/dark reachable at every width, over the old mobile hide');
+  assert.match(css, /html\.theme-dark \{\s*--ns-background: #282a36;/);
+  assert.match(css, /html\.motion-off #townsquare-root \*/);
+  const base = read('themes/ergo/templates/base.html');
+  const theme = base.indexOf('<link id="themeCSS"');
+  const own = base.indexOf('<link rel="stylesheet" href="/css/nav-settings.css?v=20261129">');
+  assert.ok(theme !== -1 && own > theme && own < base.indexOf('{% endblock head %}'), 'after the theme CSS, in the head');
+  assert.doesNotMatch(read('themes/ergo/sass/_menu.scss'), /nav-settings|motion-toggle|motion-off/, 'theme CSS stays as live');
 });
 
 test('display menu: opens and closes, Escape closes and returns focus, outside click closes', () => {

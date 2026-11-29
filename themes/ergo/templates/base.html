@@ -118,6 +118,8 @@
              first paint (no unstyled paint, no whole-page layout shift). -->
         <link id="themeCSS" rel="stylesheet" href="{{ config.base_url }}/default.css">
         <script src="/js/site-theme-init.js?v=20261129"></script>
+        <!-- display menu + motion switch: own versioned file so a cached theme CSS cannot hide it -->
+        <link rel="stylesheet" href="/css/nav-settings.css?v=20261129">
 
         <!-- fonts: self-hosted (@font-face in sass/_fonts.scss); nothing is requested from Google -->
         <link rel="preload" href="/fonts/montserrat/montserrat-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
