@@ -240,6 +240,7 @@
   "place": "Brandon, FL",
   "rain": {
    "month_in": 1.82,
+   "week_in": 0.82,
    "yesterday_in": 0.05
   },
   "today": {
@@ -361,6 +362,7 @@
   "place": "Brandon, FL",
   "rain": {
    "month_in": 0.0,
+   "week_in": null,
    "yesterday_in": null
   },
   "today": {
@@ -612,6 +614,7 @@
   "place": "Brandon, FL",
   "rain": {
    "month_in": 1.82,
+   "week_in": 0.82,
    "yesterday_in": 0.05
   },
   "today": {
@@ -863,6 +866,7 @@
   "place": "Brandon, FL",
   "rain": {
    "month_in": null,
+   "week_in": null,
    "yesterday_in": 78.74
   },
   "today": {

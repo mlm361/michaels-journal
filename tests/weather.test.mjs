@@ -81,6 +81,22 @@ test('GET serves the snapshot with a short public cache and CORS only for michae
   assert.equal(r.headers.get('Access-Control-Allow-Methods'), 'GET');
 });
 
+test('weekly rain is optional and accepts zero, true totals and null', async () => {
+  const old = sample();
+  const withWeek = (week_in) => sample({ rain: { ...old.rain, week_in } });
+  assert.equal(validSnapshot(old), true);
+  const kv = memoryKv(JSON.stringify(old));
+  const env = { WEATHER_KV: kv, WEATHER_PUSH_TOKEN: 'correct horse battery staple' };
+  const stored = await onRequestGet({ request: get(), env });
+  assert.deepEqual((await stored.json()).rain, old.rain);
+  for (const week of [null, 0, 1.25]) {
+    const response = await onRequestPost({ request: post(withWeek(week), env.WEATHER_PUSH_TOKEN), env });
+    assert.equal(response.status, 200);
+    assert.equal(JSON.parse(kv.store.get('current')).rain.week_in, week);
+  }
+  for (const week of [-1, 201, '1.25', false]) assert.equal(validSnapshot(withWeek(week)), false);
+});
+
 test('POST requires the push token and stores only valid, newer snapshots', async () => {
   const kv = memoryKv();
   const env = { WEATHER_KV: kv, WEATHER_PUSH_TOKEN: 'correct horse battery staple' };
@@ -284,6 +300,18 @@ function loadWidget() {
   vm.runInContext(read('static/js/weather.js'), context, { filename: 'weather.js' });
   return context.window.MichaelWeather;
 }
+
+test('Rain tile shows completed-week rain and distinguishes zero from missing records', () => {
+  const W = loadWidget();
+  const old = sample();
+  const html = (snapshot) => W.pageHtml(W.normalize(snapshot));
+  const week = (week_in) => sample({ rain: { ...old.rain, week_in } });
+  assert.match(html(old), /This week through yesterday<\/span><span>–<\/span>/);
+  assert.match(html(week(null)), /This week through yesterday<\/span><span>–<\/span>/);
+  assert.match(html(week(0)), /This week through yesterday<\/span><span>0\.00 in<\/span>/);
+  assert.match(html(week(1.25)), /This week through yesterday<\/span><span>1\.25 in<\/span>/);
+  assert.match(html(week(1.25)), /This month<\/span><span>2\.31 in<\/span>/);
+});
 
 test('widget escapes hostile strings and never writes inline style attributes', () => {
   const W = loadWidget();

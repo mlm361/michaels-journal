@@ -81,7 +81,7 @@
         hi: toNum(today.hi_f, -60, 140), lo: toNum(today.lo_f, -60, 140),
         sunrise: toNum(today.sunrise, 1e9, 1e10), sunset: toNum(today.sunset, 1e9, 1e10)
       },
-      rain: { yesterday: toNum(rain.yesterday_in, 0, 60), month: toNum(rain.month_in, 0, 200) },
+      rain: { yesterday: toNum(rain.yesterday_in, 0, 60), week: toNum(rain.week_in, 0, 200), month: toNum(rain.month_in, 0, 200) },
       aqi: toNum(raw.aqi && raw.aqi.category, 1, 6),
       hourly: list(raw.hourly, 24).map(function (h) {
         return { t: toNum(h && h.t, 1e9, 1e10), cond: cond(h && h.cond), isDay: !(h && h.is_day === false),
@@ -418,7 +418,9 @@
         (q ? '<div class="wx-muted wx-small">US EPA category ' + d.aqi + ' of 6</div>' : '') +
         '<div class="wx-aqi">' + aqiSeg + '</div><div class="wx-aqi-lbl"><span>Good</span><span>Hazardous</span></div></div>' +
       '<div class="wx-tile"><h4>Rain</h4><div class="wx-big">' + fmt(n.rainToday, 2) + ' in</div><div class="wx-muted wx-small">today</div>' + rainChart(d.history.rain) +
-        kv('Yesterday', d.rain.yesterday === null ? '–' : d.rain.yesterday.toFixed(2) + ' in') + kv('This month', d.rain.month === null ? '–' : d.rain.month.toFixed(2) + ' in') + '</div>' +
+        kv('Yesterday', d.rain.yesterday === null ? '–' : d.rain.yesterday.toFixed(2) + ' in') +
+        kv('This week through yesterday', d.rain.week === null ? '–' : d.rain.week.toFixed(2) + ' in') +
+        kv('This month', d.rain.month === null ? '–' : d.rain.month.toFixed(2) + ' in') + '</div>' +
       '<div class="wx-tile"><h4>Lightning, last 3 hours</h4><div class="wx-big">' + fmt(n.strikes) + '</div><div class="wx-muted wx-small">strikes detected</div>' +
         kv('Closest', n.strikes && n.closest !== null ? 'about ' + Math.round(n.closest) + ' mi' : 'none') +
         kv('Last strike', n.strikes && n.lastStrike ? ago(n.lastStrike) : '–') + '</div>' +

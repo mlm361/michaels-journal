@@ -67,7 +67,12 @@ const SCHEMA = obj({
     lightning_last: opt(EPOCH),
   }),
   today: obj({ hi_f: opt(TEMP), lo_f: opt(TEMP), sunrise: opt(EPOCH), sunset: opt(EPOCH) }),
-  rain: obj({ yesterday_in: opt(num(0, 100)), month_in: opt(num(0, 200)) }),
+  rain: obj({
+    yesterday_in: opt(num(0, 100)),
+    // Older publishers and stored snapshots omit this additive field.
+    week_in: { ...opt(num(0, 200)), optional: true },
+    month_in: opt(num(0, 200)),
+  }),
   aqi: opt(obj({ category: num(1, 6, true) })),
   hourly: arr(obj({ t: EPOCH, cond: COND, is_day: BOOL, temp_f: opt(TEMP), pop: opt(PCT) }), 0, 12),
   daily: arr(obj({ date: { t: 'str', re: /^\d{4}-\d{2}-\d{2}$/ }, cond: COND, lo_f: TEMP, hi_f: TEMP, pop: opt(PCT) }), 0, 6),
@@ -105,7 +110,10 @@ function project(spec, value, strict) {
       if (strict && Object.keys(value).some((key) => !Object.hasOwn(spec.fields, key))) throw new Invalid();
       const out = {};
       for (const [key, field] of Object.entries(spec.fields)) {
-        if (!Object.hasOwn(value, key)) throw new Invalid();
+        if (!Object.hasOwn(value, key)) {
+          if (field.optional) continue;
+          throw new Invalid();
+        }
         out[key] = project(field, value[key], strict);
       }
       return out;
