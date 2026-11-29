@@ -4,7 +4,7 @@
 <style>
   /* Full-bleed Town Square page: the square fills the width and most of the viewport. */
   .townsquare-head {
-    max-width: 760px;
+    max-width: 600px;
     /* clear the fixed .top-nav, same offset normal pages use (.post_container) */
     margin: 80px auto 1.1rem;
     padding: 0 1.25rem;
@@ -21,6 +21,12 @@
     border-bottom: 1px solid rgba(128,128,128,0.18);
     overflow: hidden;
   }
+  /* Wide screens: the "Weather at home" side card sits top left, as on every other page.
+     /js/weather.js sets html.wx-side-on only when the card fits left of the page content, and the
+     full-width square is not counted, so the 640px heading (not 800px) lets it show from 1280px
+     up, like posts. Then the heading block reserves the card's height, so the square starts below
+     the card (card ends ~450px from the top; 80px + 392px + the 1.1rem margin = ~490px). */
+  html.wx-side-on .townsquare-head { min-height: 392px; }
   .townsquare-closed,
   .townsquare-offline { text-align: center; opacity: 0.6; font-style: italic; margin: 3rem 0; }
 </style>
