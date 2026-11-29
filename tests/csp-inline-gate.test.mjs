@@ -120,9 +120,30 @@ test('foreign content fails closed: where it ends is never guessed', () => {
   ]) assert.equal(inlineCodeProblems(html).length, 1, html);
   // Before any <svg> or <math>, raw text is only text.
   assert.deepEqual(inlineCodeProblems('<textarea><a onclick="x()">t</a></textarea><svg></svg>'), []);
-  // Reading every element both ways stays linear: a position is scanned once per mode.
+  // Reading every element both ways stays bounded: a position is scanned once per mode.
   const many = '<svg></svg>' + '<style>p{}</style><textarea>t</textarea>'.repeat(5000) + '<img src=x onerror=a()>';
   assert.deepEqual(inlineCodeProblems(many), [{ line: 1, what: 'an onerror handler on <img>' }]);
+});
+
+test('CDATA: a bogus comment in HTML, a CDATA section in possible foreign content', () => {
+  // [html, problems expected]
+  const cases = [
+    // Foreign: the section ends at "]]>", so the <img> after it is real. Only the CDATA reading
+    // finds it: the HTML reading stops at the first ">" and then sees "<!--" swallow the <img>.
+    ['<svg><![CDATA[ a > b <!-- ]]><img src=x onerror=a()>--></svg>', 1],
+    // The HTML reading is kept too: here only it finds the <img> (fails closed).
+    ['<svg><![CDATA[ x ><img src=x onerror=a()> ]]></svg>', 1],
+    // An unclosed section in foreign content runs to the end of the file, so the <img> is text in
+    // both readings (in HTML the bogus comment ends at the <img>'s own ">").
+    ['<svg><![CDATA[ <img src=x onerror=a()>', 0],
+    // "]]]>" still closes the section (CDATA section end state).
+    ['<svg><![CDATA[ a > b <!-- ]]]><img src=x onerror=a()>--></svg>', 1],
+    // Before any <svg>/<math> it is only a bogus comment, read exactly as a browser does.
+    ['<![CDATA[ a > b <!-- ]]><img src=x onerror=a()>-->', 0],
+    // "[CDATA[" is case-sensitive: lower case is a bogus comment even in foreign content.
+    ['<svg><![cdata[ a > b <!-- ]]><img src=x onerror=a()>--></svg>', 0],
+  ];
+  for (const [html, count] of cases) assert.equal(inlineCodeProblems(html).length, count, html);
 });
 
 test('a <script src> with a body is reported (SVG ignores src and runs the body)', () => {

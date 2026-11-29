@@ -181,8 +181,9 @@ export function commentEnd(html, lt) {
 // tree-building rules (self-closing flags, breakout tags, integration points, unmatched end tags)
 // that this scanner does not model. So it fails closed: from the first <svg or <math start tag
 // on, every such element is read BOTH ways, as text that ends at its closing tag and as markup,
-// and the rest of the page is scanned from both places. Whatever the browser does is one of those
-// readings, so nothing it parses is skipped; the cost is only that text might be reported.
+// and the rest of the page is scanned from both places (a "<![CDATA[" section likewise continues
+// both at the first ">" and after "]]>"). Whatever the browser does is one of those readings, so
+// nothing it parses is skipped; the cost is only that text might be reported.
 // A <script> that has both src and a body is reported (in SVG, src is ignored and the body runs).
 const FOREIGN = new Set(['svg', 'math']);
 
@@ -192,7 +193,9 @@ export function inlineCodeProblems(html) {
   const found = new Map();
   const report = (offset, what) => { const key = `${offset}\u0000${what}`; if (!found.has(key)) found.set(key, { offset, what }); };
   // A scan's future depends only on where it is and whether foreign content may have started,
-  // so a position reached twice in the same mode is scanned once (this keeps the work linear).
+  // so a position reached twice in the same mode is scanned once. That bounds the number of scan
+  // states (at most two per "<"); it is not strictly linear time, because the forward searches
+  // for a closing tag or "]]>" from different states can cover the same text again.
   const seen = new Set();
   const work = [[0, false]];
   while (work.length) {
@@ -207,6 +210,14 @@ export function inlineCodeProblems(html) {
       if (html.startsWith('<!--', lt)) {
         i = commentEnd(html, lt);
       } else if (next === '!' || next === '?' || next === '/') {
+        // In HTML, "<![CDATA[" is a bogus comment that ends at the first ">". In foreign content
+        // it is a CDATA section that runs to "]]>" (or the end of the file), so in possible
+        // foreign content the scan also continues from there.
+        // https://html.spec.whatwg.org/multipage/parsing.html#markup-declaration-open-state
+        if (foreign && html.startsWith('<![CDATA[', lt)) {
+          const end = html.indexOf(']]>', lt + 9);
+          work.push([end === -1 ? n : end + 3, true]);
+        }
         const close = html.indexOf('>', lt);
         i = close === -1 ? n : close + 1;
       } else if (!/[A-Za-z]/.test(next)) {
