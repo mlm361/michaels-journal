@@ -118,14 +118,14 @@ The site follows [WCAG 2.2.2, Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/U
 
 Here is how the site meets it:
 
-- **The Pause motion button** at the top of every page stops all of it at once: the weather animations, the town square's scenery, the ticking counter, live weather updates, the gallery slideshow, and any video that is playing. Your browser remembers the choice, and pressing the button again brings the motion back.
+- **The Pause motion switch** stops all of it at once: the weather animations, the town square's scenery, the ticking counter, live weather updates, the gallery slideshow, and any video that is playing. It lives in the round display button at the top right of every page, next to the light and dark switch. Your browser remembers the choice, and pressing the switch again brings the motion back.
 - **If your device asks for reduced motion,** the site starts with motion paused.
 - **Some things stop by themselves:** the Nostr ostrich in the footer plays for about four seconds when it scrolls into view, and a video clip on a home page card plays for four seconds when it comes into view.
 - **Some things have their own controls:** the gallery slideshow has a Pause button, the looping clips in a few older posts have play and pause controls, and the town square has its own on and off switch that hides it.
 
 Short effects that only run when you click something, like opening a photo, are not covered by the rule.
 
-Try it: press **Pause motion** at the top of this page and the footer counter stops ticking. Or play the ostrich here, once, for four seconds:
+Try it: open the round display button at the top right of this page, press **Pause motion**, and the footer counter stops ticking. Or play the ostrich here, once, for four seconds:
 
 <div class="motion-demo">
   <img id="ostrich-demo" src="https://media.mitchelltribe.xyz/site/img/nostr-icon.avif" width="48" height="48" alt="The Nostr ostrich">

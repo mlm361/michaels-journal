@@ -100,9 +100,68 @@
   }
 }
 
+/* ── Display menu: light/dark and motion ──────────────────────────────
+   One round button pinned to the right end of the fixed bar, so it is on screen at every
+   width; the link row is unchanged and passes underneath it where a screen is too narrow.
+   /js/site-motion.js opens and closes the panel. */
+
+.nav-settings {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  transform: translateY(-50%);
+  padding-left: 0.5rem;
+  background: $background;
+  box-shadow: -14px 0 12px $background;
+}
+
+.nav-settings-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid $outline;
+  border-radius: 50%;
+  background: transparent;
+  color: $text;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: $accent;
+    border-color: darken($accent, 6%);
+    color: $background;
+  }
+}
+
+.nav-settings-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 2002;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  padding: 0.6rem;
+  border: 1px solid $outline;
+  border-radius: 12px;
+  background: $background;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+
+  &[hidden] { display: none; }
+
+  .theme-toggle,
+  .motion-toggle {
+    justify-content: flex-start;
+    min-height: 40px;
+  }
+}
+
 /* ── Motion switch (WCAG 2.2.2 Pause, Stop, Hide) ─────────────────────
    html.motion-off is set by /js/site-theme-init.js before the first paint and toggled by
-   /js/site-motion.js. Visible at every width: on narrow screens it shrinks to its icon. */
+   /js/site-motion.js. */
 
 .motion-toggle {
   display: flex;
@@ -120,7 +179,6 @@
   white-space: nowrap;
   flex-shrink: 0;
   letter-spacing: 0.02em;
-  margin-left: auto;
 
   &:hover {
     background: $accent;
@@ -206,20 +264,17 @@ html.motion-off #townsquare-root *::after {
 
   .theme-toggle { display: none; }
 
-  .motion-toggle {
-    display: flex;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 0.6rem;
-    margin-left: 0;
+  /* Narrow screens: the display menu sits in the row, just left of the hamburger, and its
+     panel shows both switches (the light/dark switch is reachable on phones again). */
+  .nav-settings {
+    position: relative;
+    top: auto;
+    right: auto;
+    transform: none;
+    padding-left: 0;
+    box-shadow: none;
+    order: 1;
   }
-  .motion-toggle .motion-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+  .top-nav-hamburger { order: 2; margin-left: 0.25rem; }
+  .nav-settings-panel .theme-toggle { display: flex; }
 }

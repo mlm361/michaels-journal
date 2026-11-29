@@ -92,14 +92,42 @@ test('switch: labels the button, toggles the class, saves the choice, pauses vid
   assert.equal(runSwitch({ off: true }).btn.text.textContent, 'Play motion');
 });
 
-test('markup: the switch is in the menu every page uses, after site-menu.js', () => {
+test('markup: both switches sit in the display menu every page uses, after site-menu.js', () => {
   const menu = read('templates/menu.html');
-  assert.match(menu, /<button class="motion-toggle" id="motion-toggle" type="button" aria-label="Pause motion">/);
+  const panel = menu.slice(menu.indexOf('<div class="nav-settings-panel" id="nav-settings-panel" hidden>'), menu.indexOf('</div>', menu.indexOf('nav-settings-panel" hidden')));
+  assert.match(menu, /<button class="nav-settings-button" id="nav-settings-button" type="button" aria-expanded="false" aria-controls="nav-settings-panel" aria-label="Display settings: theme and motion"/);
+  assert.match(panel, /<button class="motion-toggle" id="motion-toggle" type="button" aria-label="Pause motion">/);
+  assert.match(panel, /<button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">/);
   assert.ok(menu.indexOf('/js/site-menu.js') < menu.indexOf('<script src="/js/site-motion.js"></script>'));
   const scss = read('themes/ergo/sass/_menu.scss');
+  assert.match(scss, /\.nav-settings \{\s*position: absolute;\s*top: 50%;\s*right: 1rem;/, 'pinned to the right end of the fixed bar');
+  assert.match(scss, /&\[hidden\] \{ display: none; \}/);
   const mobile = scss.slice(scss.indexOf('@media (max-width: 1200px)'));
-  assert.match(mobile, /\.motion-toggle \{\s*display: flex;/, 'stays visible on narrow screens');
+  assert.match(mobile, /\.nav-settings-panel \.theme-toggle \{ display: flex; \}/, 'light/dark reachable on phones');
   assert.match(scss, /html\.motion-off #townsquare-root \*/);
+});
+
+test('display menu: opens and closes, Escape closes and returns focus, outside click closes', () => {
+  const listeners = {}; const docListeners = {};
+  const panel = { hidden: true, contains: (t) => t === 'inside' };
+  const menuBtn = { attrs: {}, focused: false, setAttribute(k, v) { this.attrs[k] = v; }, contains: () => false, focus() { this.focused = true; },
+    addEventListener: (t, fn) => { listeners[t] = fn; } };
+  const document = {
+    documentElement: { classList: classList() }, readyState: 'complete',
+    getElementById: (id) => ({ 'nav-settings-button': menuBtn, 'nav-settings-panel': panel })[id] || null,
+    querySelectorAll: () => [], dispatchEvent() {},
+    addEventListener: (t, fn) => { (docListeners[t] ||= []).push(fn); },
+  };
+  vm.runInNewContext(read('static/js/site-motion.js'), { document, localStorage: storage(), CustomEvent: function () {}, window: {}, setTimeout });
+  listeners.click();
+  assert.equal(panel.hidden, false); assert.equal(menuBtn.attrs['aria-expanded'], 'true');
+  docListeners.click.forEach((fn) => fn({ target: 'inside' }));
+  assert.equal(panel.hidden, false, 'a click inside the panel keeps it open');
+  docListeners.keydown.forEach((fn) => fn({ key: 'Escape' }));
+  assert.equal(panel.hidden, true); assert.equal(menuBtn.focused, true); assert.equal(menuBtn.attrs['aria-expanded'], 'false');
+  listeners.click();
+  docListeners.click.forEach((fn) => fn({ target: 'elsewhere' }));
+  assert.equal(panel.hidden, true);
 });
 
 test('uptime counter: ticks only while motion is on', () => {

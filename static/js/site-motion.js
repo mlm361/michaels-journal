@@ -1,5 +1,7 @@
-// WCAG 2.2.2 (Pause, Stop, Hide): the "Pause motion" switch in the top bar.
+// WCAG 2.2.2 (Pause, Stop, Hide): the "Pause motion" switch, in the display menu at the right
+// end of the top bar (with the light/dark switch, which site-menu.js binds).
 // /js/site-theme-init.js sets html.motion-off before the first paint. This file:
+//  - opens and closes the display menu (#nav-settings-button, #nav-settings-panel);
 //  - wires #motion-toggle, saves the choice in localStorage ('journal-motion') and fires a
 //    'journal:motion' event ({ detail: { off } }) that the footer counter, the weather card and
 //    the gallery slideshow listen for (CSS in _menu.scss and weather*.css does the rest);
@@ -40,6 +42,23 @@
 
   if (btn) btn.addEventListener('click', function () { set(!isOff()); });
   label();
+
+  // The display menu (round button at the right end of the bar) that holds both switches.
+  var menuBtn = document.getElementById('nav-settings-button');
+  var panel = document.getElementById('nav-settings-panel');
+  if (menuBtn && panel) {
+    var openPanel = function (open) {
+      panel.hidden = !open;
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    menuBtn.addEventListener('click', function () { openPanel(panel.hidden); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) { openPanel(false); menuBtn.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!panel.hidden && e.target !== menuBtn && !menuBtn.contains(e.target) && !panel.contains(e.target)) openPanel(false);
+    });
+  }
 
   function setupVideos() {
     var i;

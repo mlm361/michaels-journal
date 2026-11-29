@@ -99,7 +99,7 @@ The forecast comes from the Tempest forecast service, and the UV index and air q
 
 ### Settings saved in your browser
 
-Two display choices are saved in your browser's local storage for this site: light or dark theme, and whether motion is paused (the **Pause motion** button at the top of every page). They stay in your browser, are never sent to me or anyone else, and can be removed using your browser's site-data controls.
+Two display choices are saved in your browser's local storage for this site: light or dark theme, and whether motion is paused (the **Pause motion** switch in the round display button at the top right of every page). They stay in your browser, are never sent to me or anyone else, and can be removed using your browser's site-data controls.
 
 ---
 
