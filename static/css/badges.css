@@ -79,3 +79,23 @@ html[data-theme="dark"] .status-badge {
     justify-content: center;
   }
 }
+
+/* Official 88x31 validator buttons (W3C Atom, RSS and CSS), self-hosted as AVIF. */
+.official-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0 0.4rem;
+}
+
+.official-badges a {
+  display: block;
+  line-height: 0;
+}
+
+.official-badges img {
+  display: block;
+  width: 88px;
+  height: 31px;
+  image-rendering: pixelated;
+}

@@ -228,6 +228,13 @@ test('colophon and privacy: the motion section, the feed and motion badges, the 
     '#motion',
   ]) assert.ok(col.includes(`href="${href}"`), href);
   assert.match(col, /\/css\/badges\.css/);
+  // Official W3C buttons where a validator publishes one (self-hosted AVIF, 88x31); ours elsewhere.
+  for (const name of ['w3c-valid-atom', 'w3c-valid-rss', 'w3c-valid-css']) {
+    assert.match(col, new RegExp(`<img src="/img/badges/${name}\\.avif" width="88" height="31" alt="[^"]+">`));
+    const buf = fs.readFileSync(path.join(root, `static/img/badges/${name}.avif`));
+    assert.equal(buf.toString('latin1', 4, 12), 'ftypavif', `${name} is AVIF`);
+  }
+  assert.doesNotMatch(col, /<strong>Valid (CSS|Atom|RSS)<\/strong>/, 'no home-made badge where an official one exists');
   const priv = read('content/privacy.md');
   assert.match(priv, /\/css\/badges\.css/);
   assert.match(priv, /<span>Cookies<\/span><strong>None set<\/strong>/);

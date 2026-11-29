@@ -6,7 +6,7 @@ template = "page.html"
 no_kudos = true
 skip_feed = true
 body_class = "privacy-policy-page"
-extra_css = ["/css/privacy-policy.css?v=20260522-privacy-dark-1", "/css/badges.css?v=20261129-1"]
+extra_css = ["/css/privacy-policy.css?v=20260522-privacy-dark-1", "/css/badges.css?v=20261129-2"]
 +++
 
 <img src="/img/privacy-policy.png" alt="Privacy Policy" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:1.5rem;">

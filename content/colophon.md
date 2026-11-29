@@ -6,7 +6,7 @@ template = "page.html"
 no_kudos = true
 skip_feed = true
 body_class = "colophon-theme-page"
-extra_css = ["/css/colophon.css?v=20261129-motion-1", "/css/badges.css?v=20261129-1"]
+extra_css = ["/css/colophon.css?v=20261129-motion-1", "/css/badges.css?v=20261129-2"]
 +++
 
 <div class="colophon-page">
@@ -146,18 +146,15 @@ I would rather the validators be bored than have the site break in small, avoida
 
 A recent cleanup fixed a number of long-standing HTML and CSS issues, including missing attributes, duplicate values, outdated embed markup, and other small errors that are easy to live with until you finally stop ignoring them.
 
-The validation links below point to live checks for HTML, CSS, all three feeds, security observations, and the standard.site records that connect posts here to the AT Protocol. The motion badge links to the section above that explains it. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
+The validation links below point to live checks for HTML, CSS, all three feeds, security observations, and the standard.site records that connect posts here to the AT Protocol. The motion badge links to the section above that explains it. The three classic buttons are the W3C validators' own official badges; the rest are mine, because those checks do not offer one. They are there partly for transparency and partly because I like being standardized and conforming to established standards.
+
+<div class="official-badges" aria-label="Official W3C validator badges">
+  <a href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Fatom.xml"><img src="/img/badges/w3c-valid-atom.avif" width="88" height="31" alt="Valid Atom 1.0"></a>
+  <a href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Frss.xml"><img src="/img/badges/w3c-valid-rss.avif" width="88" height="31" alt="Valid RSS"></a>
+  <a href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fmichaelreflects.com%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=en"><img src="/img/badges/w3c-valid-css.avif" width="88" height="31" alt="Valid CSS"></a>
+</div>
 
 <div class="badge-wall" aria-label="Site validation and standards badges">
-  <a class="status-badge status-w3c" href="https://jigsaw.w3.org/css-validator/validator?uri=https%3A%2F%2Fmichaelreflects.com%2F&profile=css3svg&usermedium=all&warning=1&vextwarning=&lang=en">
-    <span>W3C</span><strong>Valid CSS</strong>
-  </a>
-  <a class="status-badge status-w3c" href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Fatom.xml">
-    <span>W3C</span><strong>Valid Atom</strong>
-  </a>
-  <a class="status-badge status-w3c" href="https://validator.w3.org/feed/check.cgi?url=https%3A%2F%2Fmichaelreflects.com%2Frss.xml">
-    <span>W3C</span><strong>Valid RSS</strong>
-  </a>
   <a class="status-badge status-check" href="https://validator.jsonfeed.org/?url=https%3A%2F%2Fmichaelreflects.com%2Ffeed.json">
     <span>JSON Feed</span><strong>Valid</strong>
   </a>
