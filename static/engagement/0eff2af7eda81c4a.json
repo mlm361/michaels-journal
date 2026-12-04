@@ -4,6 +4,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/40fbc26f4686481ddb89af91a306752915aaa7f062f1fa678c1f9be2e949d668.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -15,6 +16,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/40fbc26f4686481ddb89af91a306752915aaa7f062f1fa678c1f9be2e949d668.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -36,7 +38,7 @@
       "wm-target": "https://mitchelltribe.com/2026/09/20/another-home-for-my-writing/"
     }
   ],
-  "generated_at": "2026-12-04T20:14:47.928226+00:00",
+  "generated_at": "2026-12-04T20:44:45.274448+00:00",
   "like_count": 2,
   "reply_count": 0,
   "source_post_id": 1256,

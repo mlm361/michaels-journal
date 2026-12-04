@@ -4,6 +4,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/40fbc26f4686481ddb89af91a306752915aaa7f062f1fa678c1f9be2e949d668.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -15,6 +16,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/40fbc26f4686481ddb89af91a306752915aaa7f062f1fa678c1f9be2e949d668.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -26,6 +28,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/0108ea9d532a301848dc8e326551b85157920375804205604cf9e8e7a6ea3f10.webp",
         "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu"
       },
       "platform": "sharkey",
@@ -35,7 +38,7 @@
       "wm-target": "https://mitchelltribe.com/2026/10/25/following-me-into-my-inbox/"
     }
   ],
-  "generated_at": "2026-12-04T20:15:13.027400+00:00",
+  "generated_at": "2026-12-04T20:45:10.450410+00:00",
   "like_count": 2,
   "reply_count": 0,
   "source_post_id": 1267,

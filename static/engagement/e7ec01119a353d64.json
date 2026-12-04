@@ -4,6 +4,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/40fbc26f4686481ddb89af91a306752915aaa7f062f1fa678c1f9be2e949d668.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -15,6 +16,7 @@
     {
       "author": {
         "name": "Pip",
+        "photo": "/avatars/engagement/40fbc26f4686481ddb89af91a306752915aaa7f062f1fa678c1f9be2e949d668.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -24,7 +26,7 @@
       "wm-target": "https://mitchelltribe.com/2026/09/17/watched-silo-on-apple-tv/"
     }
   ],
-  "generated_at": "2026-12-04T20:15:34.704544+00:00",
+  "generated_at": "2026-12-04T20:45:31.891541+00:00",
   "like_count": 1,
   "reply_count": 0,
   "source_post_id": 1254,
