@@ -4,7 +4,6 @@
     {
       "author": {
         "name": "Pip",
-        "photo": "/avatars/engagement/c531e699facab09479835dfdd97fbe45f907825bf830ab34c54e712963ba366d.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -16,7 +15,6 @@
     {
       "author": {
         "name": "Pip",
-        "photo": "/avatars/engagement/c531e699facab09479835dfdd97fbe45f907825bf830ab34c54e712963ba366d.webp",
         "url": "https://tinymind.eu"
       },
       "platform": "mastodon",
@@ -28,7 +26,6 @@
     {
       "author": {
         "name": "Pip",
-        "photo": "/avatars/engagement/eb051c2883047399694a9fca678797dc42f86949e3c8034f5d3c7b357771e9b7.webp",
         "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu"
       },
       "platform": "sharkey",
@@ -38,7 +35,7 @@
       "wm-target": "https://mitchelltribe.com/2026/10/04/weather-stations-everywhere/"
     }
   ],
-  "generated_at": "2026-12-02T18:26:00.984197+00:00",
+  "generated_at": "2026-12-04T20:12:04.289545+00:00",
   "like_count": 2,
   "reply_count": 0,
   "source_post_id": 1257,
