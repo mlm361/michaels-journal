@@ -11,7 +11,7 @@ extra_css = ["/css/privacy-policy.css?v=20260522-privacy-dark-1", "/css/badges.c
 
 <img src="/img/privacy-policy.png" alt="Privacy Policy" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:1.5rem;">
 
-*Last Updated: November 29, 2026*
+*Last Updated: December 6, 2026*
 
 This Privacy Policy describes how I (the owner of this blog) use and protect any information collected when you visit **Michael's Journal**, hosted at `michaelreflects.com` and originally available at `michaels-journal.pages.dev`. This is a personal blog where I share my opinions, reviews, and thoughts on a variety of subjects; these opinions are mine alone and are subject to change.
 
@@ -38,6 +38,10 @@ This site is hosted on [Cloudflare Pages](https://pages.cloudflare.com). As part
 
 Cloudflare Web Analytics is enabled and injects a JavaScript beacon into served pages. The beacon sends Cloudflare page-view and browser-performance measurements. I use its aggregate reports to understand site reliability and performance, not for advertising or behavioral profiling. For details, see [Cloudflare's Privacy Policy](https://www.cloudflare.com/privacypolicy/) and [Cloudflare Web Analytics documentation](https://developers.cloudflare.com/web-analytics/about/).
 
+### Security reports
+
+This site sends your browser a Content Security Policy, a list of what it may load here. If your browser blocks something, it may automatically send this site a short technical report. I keep only daily counts: which rule was involved, what kind of thing was blocked, and on which page. Your IP address, your browser details, and the blocked code are not saved in those counts, and the counts are deleted after about 30 days. The reports are received and counted on Cloudflare, which handles the connection as described above.
+
 ### Fonts, icons, and page features
 
 The site's fonts (Montserrat and Raleway) are served from this site itself, so loading them sends nothing to Google or any other font service.
@@ -49,7 +53,7 @@ Some pages load small third-party assets or scripts for presentation and site fe
 
 These services are used for display and site functionality. I do not use them for advertising, behavioral profiling, or selling visitor data.
 
-Posts and archive pages may also contain externally hosted images, avatars, video or audio players, and other embedded media. Examples include YouTube, PeerTube, Micro.blog-hosted images, public social-platform avatars, and movie artwork. Loading that content contacts the named host, which receives ordinary connection information and applies its own privacy policy. Most current Journal images are served from my dedicated `media.mitchelltribe.xyz` media host.
+Posts and archive pages may also contain externally hosted images, avatars, video or audio players, and other embedded media. Examples include YouTube, PeerTube, Micro.blog-hosted images, some Bluesky avatars, and movie artwork. Loading that content contacts the named host, which receives ordinary connection information and applies its own privacy policy. Most current Journal images are served from my dedicated `media.mitchelltribe.xyz` media host.
 
 ### Listening card
 
@@ -75,9 +79,9 @@ The Webmention receiver and TownSquare service run on infrastructure I operate. 
 
 ### Webmentions and reactions
 
-New Webmentions are received by an endpoint I operate. Cloudflare provides the public edge and secure route to my receiver; my own receiver verifies the source and target URLs, fetches the public linking page, and forwards the result into my self-hosted personal inbox. Older mentions are still displayed from [webmention.io](https://webmention.io/), the hosted service that received them in earlier years, and a post page requests that historical data from webmention.io when it loads.
+New Webmentions are received by an endpoint I operate. Cloudflare provides the public edge and secure route to my receiver; my own receiver verifies the source and target URLs, fetches the public linking page, and forwards the result into my self-hosted personal inbox. Older mentions were first received by [webmention.io](https://webmention.io/), a hosted service I used in earlier years. Your browser gets all of them from this site and does not contact webmention.io.
 
-Public reactions to the syndicated copies of my posts on Mastodon, Bluesky, Sharkey, and Nostr, such as likes, boosts, and replies, are gathered by my own engagement sync and displayed on the matching post here. This is information those platforms already publish, shown with the public display name, avatar, and link from the original platform. Displaying an avatar may cause your browser to request the image from the original platform or its image host.
+Public reactions to the syndicated copies of my posts on Mastodon, Bluesky, Sharkey, and Nostr, such as likes, boosts, and replies, are gathered by my own engagement sync and displayed on the matching post here. This is information those platforms already publish, shown with the public display name, avatar, and link from the original platform. Avatars are copies served from this site, except that some Bluesky avatars still load from Bluesky's image host, `cdn.bsky.app`, which then receives ordinary connection information such as your IP address.
 
 ### The Town Square
 
@@ -121,7 +125,7 @@ Two display choices are saved in your browser's local storage for this site: lig
 </div>
 
 - This site sets no cookies. That includes Tinylytics, Cloudflare Web Analytics, the town square and the weather card, which I last checked on November 29, 2026.
-- I do not use Google Analytics or advertising-based analytics. The site uses only the Tinylytics, Cloudflare Web Analytics, and TownSquare operational measurements disclosed above.
+- I do not use Google Analytics or advertising-based analytics. The site uses only the Tinylytics, Cloudflare Web Analytics, TownSquare operational measurements, and security report counts disclosed above.
 - I do not run ads.
 - I do not operate an account-based comment system.
 - Reading the site requires no registration and no email address or real name. Optional TownSquare display names and already-public names attached to Webmentions or social reactions are handled as described above.
