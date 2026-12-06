@@ -62,6 +62,41 @@ test('2b gate: refuses every mismatch', () => {
   assert.deepEqual(checkHeaders(null, '2b-enforce', POL, o()), ['public/_headers is missing']);
 });
 
+test('3-enforce gate: one enforced policy without unsafe-inline scripts, and no Report-Only anywhere', () => {
+  const P3 = "default-src 'self'; script-src 'self' 'report-sample'; style-src 'self' 'unsafe-inline'\n";
+  const H3 = `/*\n  Content-Security-Policy: ${P3}  Reporting-Endpoints: csp="/api/csp-report"\n`;
+  const check = (text, policy = P3, extra = {}) => checkHeaders(text, '3-enforce', policy, { preview: false, fixturePolicies: FX, ...extra });
+  assert.deepEqual(check(H3), []);
+  assert.deepEqual(check(H3 + FIX, P3, { preview: true }), []);
+  const refuse = (problems, pattern) => assert.ok(problems.some((p) => pattern.test(p)), problems.join(' | ') || 'no problem found');
+  refuse(check(H3 + `  Content-Security-Policy-Report-Only: ${P3}`), /must not set content-security-policy-report-only/);
+  refuse(check(H3 + `/blog/*\n  Content-Security-Policy-Report-Only: ${P3}`), /\/blog\/\* sets/);
+  refuse(check(H3 + FIX), /preview-only/);
+  refuse(check(H3.replace("'report-sample'", "'report-sample' https:")), /differs/);
+  refuse(check(H3.replace(/  Reporting-Endpoints: [^\n]*\n/, '')), /reporting-endpoints line, found 0/);
+  refuse(check(OK, POL), /must not allow 'unsafe-inline'/);
+  refuse(check(H3, "default-src 'self'\n"), /needs a script-src/);
+  refuse(check(H3, null), /missing/);
+});
+
+test('emit: meta.json follows CSP_PHASE, and the collector accepts exactly the two shipped shapes', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-emit-'));
+  try {
+    const metaFor = (phase, env = {}) => { emit(out, { phase, root, env }); return JSON.parse(fs.readFileSync(path.join(out, '__csp', 'meta.json'), 'utf8')); };
+    const three = metaFor('3-enforce');
+    const two = metaFor('2b-enforce');
+    assert.deepEqual([Object.keys(three.policies), Object.keys(two.policies)], [['enforce-3'], ['enforce-2b', 'ro-phase3']]);
+    const preview = metaFor('3-enforce', { CF_PAGES_BRANCH: 'x', CF_PAGES_URL: 'https://abc12345.michaels-journal.pages.dev' });
+    for (const meta of [three, two, preview]) assert.equal(validMeta(meta), true);
+    for (const policies of [{ ...three.policies, ...two.policies }, { ...three.policies, 'ro-phase3': 'x' }, { 'ro-phase3': 'x' }, {}]) {
+      assert.equal(validMeta({ ...three, policies }), false, Object.keys(policies).join());
+    }
+    for (const phase of [undefined, '', 'none', 'toString']) assert.throws(() => emit(out, { phase, root, env: {} }), /unknown CSP_PHASE/);
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+});
+
 test('preview step: fails closed on the base URL and never touches production output', () => {
   assert.equal(isPreview({}), false);
   assert.equal(isPreview({ CF_PAGES_BRANCH: 'master' }), false);
@@ -89,9 +124,9 @@ test('preview step: fails closed on the base URL and never touches production ou
 
 test('preview step: the appended fixture block passes the real gate in preview and fails it in production', () => {
   const headers = read('static/_headers') + fixtureHeaders(root);
-  const opts = (preview) => ({ reportOnlyPolicyText: read('csp/phase3-report-only.policy'), preview, fixturePolicies: fixturePolicies() });
-  assert.deepEqual(checkHeaders(headers, '2b-enforce', read('csp/phase2.policy'), opts(true)), []);
-  assert.ok(checkHeaders(headers, '2b-enforce', read('csp/phase2.policy'), opts(false)).some((p) => /preview-only/.test(p)));
+  const opts = (preview) => ({ preview, fixturePolicies: fixturePolicies() });
+  assert.deepEqual(checkHeaders(headers, '3-enforce', read('csp/phase3.policy'), opts(true)), []);
+  assert.ok(checkHeaders(headers, '3-enforce', read('csp/phase3.policy'), opts(false)).some((p) => /preview-only/.test(p)));
   assert.equal(headerLines(fixtureHeaders(root)).filter((h) => h.detach).length, 6);
 });
 
@@ -163,10 +198,10 @@ test('inventory: the real build has no inline code at all, and emit writes the c
     const { pages } = inventoryOf(out);
     assert.equal(checked.pages, pages.length);
     assert.ok(pages.length > 1000);
-    const r = emit(out, { root, env: {} });
+    const r = emit(out, { phase: '3-enforce', root, env: {} });
     assert.equal(r.mode, 'production');
     const meta = JSON.parse(fs.readFileSync(path.join(out, '__csp', 'meta.json'), 'utf8'));
-    assert.deepEqual(Object.keys(meta.policies), ['enforce-2b', 'ro-phase3'], 'production carries no fixture policy');
+    assert.deepEqual(Object.keys(meta.policies), ['enforce-3'], 'production carries no fixture policy');
     assert.equal(meta.preview_host, null);
     assert.ok(meta.hosts.includes('tinylytics.app') && !meta.hosts.some((h) => h.includes('/')));
     const routes = JSON.parse(fs.readFileSync(path.join(out, '__csp', 'routes.json'), 'utf8'));
@@ -192,7 +227,7 @@ test('inventory: the real build has no inline code at all, and emit writes the c
     // What the build writes must pass the collector's own validators, or the collector would 503 forever.
     assert.ok(validMeta(meta), 'production meta.json passes validMeta');
     assert.ok(validRoutes(routes) && validPositions(home));
-    const p = emit(out, { root, env: { CF_PAGES_BRANCH: 'feat/x', CF_PAGES_URL: 'https://abc12345.michaels-journal.pages.dev' } });
+    const p = emit(out, { phase: '3-enforce', root, env: { CF_PAGES_BRANCH: 'feat/x', CF_PAGES_URL: 'https://abc12345.michaels-journal.pages.dev' } });
     assert.equal(p.mode, 'preview');
     const pmeta = JSON.parse(fs.readFileSync(path.join(out, '__csp', 'meta.json'), 'utf8'));
     assert.equal(pmeta.preview_host, 'abc12345.michaels-journal.pages.dev');

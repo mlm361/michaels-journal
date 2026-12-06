@@ -16,6 +16,9 @@
 //                   preview build (CF_PAGES_BRANCH not master) the two wire-format fixture
 //                   paths, which must come after /*, detach all three, and set exactly their
 //                   csp/fixture-*.policy (modern also sets Reporting-Endpoints).
+//   3-enforce       as 2b-enforce, but the enforced policy is csp/phase3.policy, which must not
+//                   allow 'unsafe-inline' scripts, and no path may set a Report-Only header.
+//                   2b-enforce stays for a rollback build.
 // Later phases add their own rule here in the same commit that declares them.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -96,7 +99,8 @@ export function checkHeaders(text, phase, policyText = null, options = {}) {
     }
     return problems;
   }
-  if (phase === '2b-enforce') return check2b(text, policyText, options);
+  if (phase === '2b-enforce') return checkEnforced(text, policyText, options, true);
+  if (phase === '3-enforce') return checkEnforced(text, policyText, options, false);
   return [`unknown CSP_PHASE "${phase}"`];
 }
 
@@ -125,14 +129,19 @@ export const FIXTURE_PATHS = { '/__csp-fixture/legacy/*': 'legacy', '/__csp-fixt
 const WATCHED = new Set([ENFORCE, REPORT_ONLY, REPORTING]);
 
 // options: { reportOnlyPolicyText, preview, fixturePolicies: { legacy, modern } }
-function check2b(text, policyText, options) {
+// withReportOnly: Phase 2b sends a second, stricter Report-Only policy; Phase 3 sends none.
+function checkEnforced(text, policyText, options, withReportOnly) {
   const problems = [...policyProblems(policyText)];
   const roText = options.reportOnlyPolicyText ?? null;
-  problems.push(...policyProblems(roText).map((p) => `report-only ${p}`));
+  if (withReportOnly) problems.push(...policyProblems(roText).map((p) => `report-only ${p}`));
   if (problems.length) return problems;
   const enforce = policyValue(policyText);
-  const reportOnly = policyValue(roText);
-  if (enforce === reportOnly) return ['the report-only policy must differ from the enforced policy'];
+  if (withReportOnly && enforce === policyValue(roText)) return ['the report-only policy must differ from the enforced policy'];
+  if (!withReportOnly) {
+    const scripts = enforce.split('; ').filter((d) => /^script-src(-elem|-attr)? /i.test(d));
+    if (!scripts.some((d) => /^script-src /i.test(d))) return ['the Phase 3 policy needs a script-src'];
+    if (scripts.some((d) => /'unsafe-inline'/i.test(d))) return ["the Phase 3 policy must not allow 'unsafe-inline' scripts"];
+  }
   const lines = headerLines(text).filter((h) => WATCHED.has(h.name));
   const byPath = new Map();
   for (const h of lines) {
@@ -147,7 +156,8 @@ function check2b(text, policyText, options) {
   const catchAll = byPath.get('/*') ?? [];
   if (catchAll.some((h) => h.detach)) problems.push('/* must not detach CSP or reporting headers');
   exactlyOne(catchAll, ENFORCE, enforce, '/*');
-  exactlyOne(catchAll, REPORT_ONLY, reportOnly, '/*');
+  if (withReportOnly) exactlyOne(catchAll, REPORT_ONLY, policyValue(roText), '/*');
+  else if (catchAll.some((h) => h.name === REPORT_ONLY)) problems.push(`/* must not set ${REPORT_ONLY} in Phase 3`);
   exactlyOne(catchAll, REPORTING, REPORTING_VALUE, '/*');
   for (const [path, list] of byPath) {
     if (path === '/*') continue;

@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 
-import { DAILY_KEYS, _clearCache, handle, itemBucket, parseLegacy, parseModern, policyId, sha16 } from '../functions/_shared/csp-report-core.js';
+import { DAILY_KEYS, _clearCache, handle, itemBucket, normalize, parseLegacy, parseModern, policyId, sha16 } from '../functions/_shared/csp-report-core.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const SCHEMA = fs.readFileSync(path.join(root, 'csp/d1-schema.sql'), 'utf8');
@@ -188,6 +188,15 @@ test('collector: attribution by position, handlers separately, ambiguity reporte
   assert.equal(itemBucket(pos, 'script-src-elem', 99, 1), 'ambiguous');
   assert.equal(itemBucket(null, 'script-src-elem', 12, 9), 'ambiguous');
   assert.equal(itemBucket(pos, 'script-src-elem', 'x', 9), 'ambiguous');
+});
+
+test('collector: Phase 3 reports count as enforce-3 / enforce; a report-only or old-policy report is dropped', async () => {
+  const meta = { canonical_host: 'michaelreflects.com', preview_host: null, policies: { 'enforce-3': RO }, hosts: [] };
+  const ctx = { meta, host: 'michaelreflects.com', origin: 'https://michaelreflects.com', routes: new Set([PAGE]), positions: async () => [], day: '2026-12-06' };
+  const record = { document: `https://michaelreflects.com${PAGE}`, directive: 'script-src-elem', blocked: 'inline', policy: RO, disposition: 'enforce', line: 1 };
+  assert.deepEqual(await normalize(record, ctx), { day: '2026-12-06', policy_id: 'enforce-3', disposition: 'enforce', directive: 'script-src-elem', blocked: 'inline', page_id: PAGE, item_id: 'ambiguous' });
+  assert.equal(await normalize({ ...record, disposition: 'report' }, ctx), null);
+  assert.equal(await normalize({ ...record, policy: ENFORCE }, ctx), null);
 });
 
 test('collector: Firefox absolute report-uri in original-policy matches on our own hosts only', async () => {

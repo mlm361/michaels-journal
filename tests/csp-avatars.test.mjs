@@ -420,7 +420,7 @@ test('step 6 (D): the five remote avatar hosts are gone from img-src; Bluesky st
     ...read('static/_headers').split('\n')
       .filter((line) => /^\s+Content-Security-Policy(-Report-Only)?: /.test(line))
       .map((line) => line.replace(/^\s+Content-Security-Policy(-Report-Only)?: /, ''))];
-  assert.equal(policies.length, 4);
+  assert.equal(policies.length, 3);
   for (const policy of policies) {
     const img = policy.split(';').map((d) => d.trim().split(/\s+/)).find((d) => d[0] === 'img-src');
     assert.ok(img, 'img-src present');
@@ -437,7 +437,7 @@ test('album art: img-src allows bare archive.org, the Cover Art Archive redirect
     ...read('static/_headers').split('\n')
       .filter((line) => /^\s+Content-Security-Policy(-Report-Only)?: /.test(line))
       .map((line) => line.replace(/^\s+Content-Security-Policy(-Report-Only)?: /, ''))];
-  assert.equal(policies.length, 4);
+  assert.equal(policies.length, 3);
   for (const policy of policies) {
     const directives = policy.split(';').map((d) => d.trim().split(/\s+/));
     const img = directives.find((d) => d[0] === 'img-src');

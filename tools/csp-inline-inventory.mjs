@@ -1,7 +1,7 @@
 // JOURNAL-CSP-01 Phase 2b (plan v2 D3, v3 D5b): the build-time inventory of inline code.
 //
-//   node tools/csp-inline-inventory.mjs emit <public dir>
-//       Pages build step. Writes the collector's data under <public>/__csp/:
+//   node tools/csp-inline-inventory.mjs emit <public dir> <CSP_PHASE>
+//       Pages build step; the phase is the one the header gate gets (tools/pages-build.sh). Writes the collector's data under <public>/__csp/:
 //         routes.json  every canonical page path (the only values page_id may take);
 //         pos/<key>.json  per page, where each inline script and handler sits (attribution);
 //         meta.json    the shipped policies (and, in preview, the fixture policies) and the
@@ -287,9 +287,16 @@ export function policyHosts(...policies) {
   return [...hosts].sort();
 }
 
-export function emit(publicDir, { root = process.cwd(), env = process.env } = {}) {
+// The policies each phase ships, by collector policy id.
+export const PHASE_POLICIES = {
+  '2b-enforce': { 'enforce-2b': 'csp/phase2.policy', 'ro-phase3': 'csp/phase3-report-only.policy' },
+  '3-enforce': { 'enforce-3': 'csp/phase3.policy' },
+};
+
+export function emit(publicDir, { phase, root = process.cwd(), env = process.env } = {}) {
+  if (!Object.hasOwn(PHASE_POLICIES, phase ?? '')) throw new Error(`emit: unknown CSP_PHASE "${phase}"`);
   const read = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\n$/, '');
-  const policies = { 'enforce-2b': read('csp/phase2.policy'), 'ro-phase3': read('csp/phase3-report-only.policy') };
+  const policies = Object.fromEntries(Object.entries(PHASE_POLICIES[phase]).map(([id, file]) => [id, read(file)]));
   const preview = Boolean(env.CF_PAGES_BRANCH) && env.CF_PAGES_BRANCH !== 'master';
   if (preview) {
     policies['fixture-legacy'] = read('csp/fixture-legacy.policy');
@@ -357,13 +364,14 @@ export function unlisted(publicDir, inventory) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === fs.realpathSync(process.argv[1])) {
-  const [mode, publicDir, inventoryFile = 'csp/phase3-inline-inventory.json'] = process.argv.slice(2);
-  if (!['emit', 'check', 'write'].includes(mode) || !publicDir) {
-    console.error('usage: node tools/csp-inline-inventory.mjs emit|check|write <public dir> [inventory file]');
+  const [mode, publicDir, extra] = process.argv.slice(2);
+  const inventoryFile = extra ?? 'csp/phase3-inline-inventory.json';
+  if (!['emit', 'check', 'write'].includes(mode) || !publicDir || (mode === 'emit' && !extra)) {
+    console.error('usage: node tools/csp-inline-inventory.mjs emit <public dir> <CSP_PHASE> | check|write <public dir> [inventory file]');
     process.exit(2);
   }
   if (mode === 'emit') {
-    const r = emit(publicDir);
+    const r = emit(publicDir, { phase: extra });
     console.log(`csp-inline-inventory: ${r.mode} data for ${r.routes} pages in ${publicDir}/__csp`);
   } else if (mode === 'write') {
     const { items } = inventoryOf(publicDir);

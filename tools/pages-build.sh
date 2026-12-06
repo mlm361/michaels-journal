@@ -2,9 +2,9 @@
 # Cloudflare Pages build entry point for michaelreflects.com (JOURNAL-CSP-01).
 #
 # The Pages dashboard runs: bash tools/pages-build.sh
-# This revision declares CSP_PHASE=2b-enforce (Phase 2b: csp/phase2.policy is enforced,
-# csp/phase3-report-only.policy is sent alongside as Report-Only, and violation reports go to
-# functions/api/csp-report.js). The build steps below are the dashboard's baseline command
+# This revision declares CSP_PHASE=3-enforce (Phase 3: csp/phase3.policy is enforced, with no
+# 'unsafe-inline' scripts and no Report-Only header; violation reports go to
+# functions/api/csp-report.js). Rollback: revert the commit that declared it. The build steps below are the dashboard's baseline command
 # recorded 2026-11-22 (docs/csp/phase0-baseline.md), unchanged. After them, five steps always
 # run: "Linked from" (a second build that adds links between posts), the preview step (nothing changes on master), the inline-code data for the collector,
 # the zero-inline gate (JOURNAL-CSP-01 Phase 3 step 6: no executable inline code on any page),
@@ -13,7 +13,7 @@
 # always runs, with no skip path. See docs/csp/phase0-baseline.md for the rollback.
 set -euo pipefail
 
-CSP_PHASE=2b-enforce
+CSP_PHASE=3-enforce
 
 # --- Baseline build (verbatim from the dashboard, one command per line) ---
 archive="$(mktemp)"
@@ -31,10 +31,10 @@ node tools/backlinks.mjs "$zola_dir/zola"
 node tools/csp-preview.mjs "$zola_dir/zola"
 
 # --- Collector data: page routes, inline-code positions, shipped policies (always runs) ---
-node tools/csp-inline-inventory.mjs emit public
+node tools/csp-inline-inventory.mjs emit public "$CSP_PHASE"
 
 # --- Zero-inline gate: no executable inline code, empty inventory, no fixtures in production (always runs) ---
 node tools/csp-inline-inventory.mjs check public
 
 # --- CSP header gate for this revision's declared phase (always runs) ---
-node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase2.policy csp/phase3-report-only.policy
+node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase3.policy

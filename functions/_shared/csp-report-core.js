@@ -25,7 +25,7 @@ export const DIRECTIVES = new Set([
 export const KEYWORDS = new Set(['inline', 'eval', 'wasm-eval', 'blob', 'data', 'self']);
 // Which disposition each known policy must carry; anything else is dropped.
 export const POLICY_DISPOSITION = {
-  'enforce-2b': 'enforce', 'ro-phase3': 'report', 'fixture-legacy': 'enforce', 'fixture-modern': 'enforce',
+  'enforce-3': 'enforce', 'enforce-2b': 'enforce', 'ro-phase3': 'report', 'fixture-legacy': 'enforce', 'fixture-modern': 'enforce',
 };
 export const OVERFLOW = { directive: 'overflow', blocked: 'overflow', page_id: 'overflow', item_id: 'none' };
 
@@ -72,7 +72,10 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const HOST = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?$/;
 const isHost = (h) => typeof h === 'string' && HOST.test(h);
 const isHostPattern = (h) => typeof h === 'string' && (h.startsWith('*.') ? HOST.test(h.slice(2)) : HOST.test(h));
-const isPolicies = (p, mode) => isObj(p) && 'enforce-2b' in p && 'ro-phase3' in p
+// Exactly one of two shapes: { enforce-3 } (Phase 3) or { enforce-2b, ro-phase3 } (Phase 2b, rollback).
+const POLICY_SHAPES = ['enforce-3', 'enforce-2b,ro-phase3'];
+const isPolicies = (p, mode) => isObj(p)
+  && POLICY_SHAPES.includes(Object.keys(p).filter((id) => !id.startsWith('fixture-')).sort().join())
   && Object.entries(p).every(([id, text]) => id in POLICY_DISPOSITION && typeof text === 'string' && text.trim() !== ''
     && (mode === 'preview' || !id.startsWith('fixture-')));
 const isInt = (n) => Number.isInteger(n) && n >= 0;

@@ -9,12 +9,12 @@ import { FIXTURES, fixtureHeaders, isPreview, previewBaseUrl, run as runPreview 
 const root = path.resolve(import.meta.dirname, '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
 
-const DECLARED = 'CSP_PHASE=2b-enforce';
+const DECLARED = 'CSP_PHASE=3-enforce';
 const BACKLINKS = 'node tools/backlinks.mjs "$zola_dir/zola"';
 const PREVIEW = 'node tools/csp-preview.mjs "$zola_dir/zola"';
-const EMIT = 'node tools/csp-inline-inventory.mjs emit public';
+const EMIT = 'node tools/csp-inline-inventory.mjs emit public "$CSP_PHASE"';
 const INLINE_GATE = 'node tools/csp-inline-inventory.mjs check public';
-const GATE = 'node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase2.policy csp/phase3-report-only.policy';
+const GATE = 'node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase3.policy';
 
 test('JOURNAL-CSP-01: pages-build.sh runs the recorded baseline command, unchanged, then the gate', () => {
   const doc = read('docs/csp/phase0-baseline.md');
@@ -50,15 +50,17 @@ const opts = (extra = {}) => ({
   ...extra,
 });
 
-test('JOURNAL-CSP-01 Phase 2b: the committed _headers and policies pass 2b-enforce and fail 2a and none', () => {
+test('JOURNAL-CSP-01 Phase 3: the committed _headers and policy pass 3-enforce and fail 2b, 2a and none', () => {
   const headers = read('static/_headers');
-  const policy = read('csp/phase2.policy');
-  assert.deepEqual(checkHeaders(headers, '2b-enforce', policy, opts()), []);
+  const policy = read('csp/phase3.policy');
+  assert.deepEqual(checkHeaders(headers, '3-enforce', policy, opts()), []);
+  assert.equal(policy, read('csp/phase3-report-only.policy'), 'exactly the policy that was measured in Report-Only');
+  assert.ok(checkHeaders(headers, '2b-enforce', read('csp/phase2.policy'), opts()).length >= 1, 'the 2b rule must refuse a Phase 3 file');
   assert.deepEqual(cspLines(headers).map((l) => [l.path, l.name]), [
-    ['/*', 'content-security-policy'], ['/*', 'content-security-policy-report-only'],
+    ['/*', 'content-security-policy'],
   ]);
-  assert.ok(checkHeaders(headers, '2a-report-only', policy).length >= 1, 'the 2a rule must refuse a 2b file');
-  assert.equal(checkHeaders(headers, 'none').length, 2, 'the none rule must refuse a 2b file');
+  assert.ok(checkHeaders(headers, '2a-report-only', policy).length >= 1, 'the 2a rule must refuse a Phase 3 file');
+  assert.equal(checkHeaders(headers, 'none').length, 1, 'the none rule must refuse a Phase 3 file');
 });
 
 test('JOURNAL-CSP-01 Phase 2b: enforced and Report-Only policies differ only as planned', () => {
@@ -82,7 +84,7 @@ test('JOURNAL-CSP-01 Phase 2b: enforced and Report-Only policies differ only as 
   }
 });
 
-for (const file of ['csp/phase2.policy', 'csp/phase3-report-only.policy']) test(`JOURNAL-CSP-01: ${file} keeps its baseline protections`, () => {
+for (const file of ['csp/phase2.policy', 'csp/phase3-report-only.policy', 'csp/phase3.policy']) test(`JOURNAL-CSP-01: ${file} keeps its baseline protections`, () => {
   const policy = read(file);
   assert.deepEqual(policyProblems(policy), []);
   assert.doesNotMatch(policy, /\r/);
