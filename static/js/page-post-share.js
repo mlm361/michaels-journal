@@ -1,17 +1,6 @@
 // JOURNAL-CSP-01 Phase 3 step 3: Post Share and Listening cards (was inline post-share.1).
 (function () {
-  // Copy link
-  var copyBtn = document.querySelector('.iw-post-cards .iw-copy-link');
-  if (copyBtn && navigator.clipboard && navigator.clipboard.writeText) {
-    copyBtn.addEventListener('click', function () {
-      navigator.clipboard.writeText(copyBtn.dataset.shareUrl).then(function () {
-        var o = copyBtn.textContent; copyBtn.textContent = '✓ Copied!';
-        setTimeout(function () { copyBtn.textContent = o; }, 2000);
-      }).catch(function () {});
-    });
-  } else if (copyBtn) {
-    copyBtn.addEventListener('click', function () { window.prompt('Copy this link:', copyBtn.dataset.shareUrl); });
-  }
+  // The copy buttons live in page-post-copy.js.
   // Native OS share — only when supported
   var nativeBtn = document.querySelector('.iw-post-cards .iw-share-native');
   if (nativeBtn && typeof navigator.share === 'function') {

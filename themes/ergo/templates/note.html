@@ -12,6 +12,7 @@
   .single-note .post-response { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(128,128,128,0.15); }
 </style>
 {% include "partials/webmentions-style.html" %}
+<link rel="stylesheet" href="/css/post-engagement.css?v=20261206">
 {% endblock head_extra %}
 
 {% block content %}
@@ -31,9 +32,12 @@
     </div>
     <div class="note-meta">
       <a href="{{ get_url(path='notes/') }}" class="note-back-link">← All notes</a>
+      <span class="note-meta-end">
+      {% if not page.extra.no_kudos %}<a class="post-reply-link" href="#respond-to-this-post"><span aria-hidden="true">↩</span> Reply</a>{% endif %}
       <time class="dt-published" datetime="{{ page.date | date(format='%Y-%m-%dT%H:%M:%S%:z') }}">
         {{ page.date | date(format="%B %-d, %Y · %-I:%M %p") }}
       </time>
+      </span>
     </div>
 
     <div class="note-body e-content">
@@ -44,6 +48,7 @@
     {% set email_subject = "Re: Note from " ~ formatted_date %}
     {% include "partials/post-share.html" %}
     {% include "partials/post-actions.html" %}
+    {% include "partials/linked-from.html" %}
     {% include "partials/webmentions.html" %}
     {% include "partials/bridgy-fed-link.html" %}
   </article>

@@ -1,0 +1,22 @@
+/* MICHAELREFLECTS-POST-ENGAGEMENT-01: Reply shortcut, copy feedback, "Linked from". */
+.post-reply-link { display: inline-block; padding: 0.3rem 0; font-size: 0.86rem; font-weight: 700; text-decoration: none; }
+.post-reply-link:hover { text-decoration: underline; }
+.post-reply-row { margin: 0 0 0.6rem; }
+.note-meta-end { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 0.9rem; }
+#respond-to-this-post { scroll-margin-top: 5rem; } /* clears the sticky menu */
+#respond-to-this-post:focus { outline: none; }
+#respond-to-this-post:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.post-copy-status { margin: 0.6rem 0 0; font-size: 0.85rem; }
+.post-copy-status:empty { display: none; }
+.post-copy-manual { box-sizing: border-box; display: block; width: 100%; height: 9rem; margin-top: 0.5rem; padding: 0.6rem; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 8px; background: transparent; color: inherit; font: 0.8rem/1.45 ui-monospace, Consolas, monospace; }
+.post-copy-manual[hidden] { display: none; }
+.post-copy-field { position: fixed; top: 0; left: -9999px; }
+
+.linked-from { margin-top: 2.5rem; }
+.linked-from-heading { margin: 0 0 0.7rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(36, 94, 62, 0.85); }
+html.theme-dark .linked-from-heading { color: rgba(247, 207, 96, 0.9); }
+.linked-from-list { margin: 0; padding: 0; list-style: none; }
+.linked-from-list li { margin: 0 0 0.9rem; padding-left: 0.9rem; border-left: 3px solid rgba(128, 128, 128, 0.3); overflow-wrap: anywhere; }
+.linked-from-list a { font-weight: 700; }
+.linked-from-list .linked-from-sentence { margin: 0.2rem 0 0; font-size: 0.92rem; line-height: 1.55; }

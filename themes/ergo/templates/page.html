@@ -37,6 +37,9 @@
 </style>
 {% endif %}
 {% include "partials/webmentions-style.html" %}
+{% if not (page.extra?.no_kudos or false) %}
+<link rel="stylesheet" href="/css/post-engagement.css?v=20261206">
+{% endif %}
 {% endblock head_extra %}
 
 {% block content %}
@@ -74,6 +77,9 @@
       {% set display_word_count = page.extra | get(key="stats_word_count", default=page.word_count) %}
       {% set display_read_time = page.extra | get(key="stats_reading_time", default=page.reading_time) %}
       {{ <frontmatter classes="frontmatter_page" date={page.date} word_count={display_word_count} read_time={display_read_time} /> }}
+      {% if not is_utility_page %}
+      <p class="post-reply-row"><a class="post-reply-link" href="#respond-to-this-post"><span aria-hidden="true">↩</span> Reply</a></p>
+      {% endif %}
       {% if page.taxonomies.tags %}
       <div class="post-tags">
         {% for tag in page.taxonomies.tags[:3] %}
@@ -113,6 +119,7 @@
       {% endif %}
       {% include "partials/post-share.html" %}
       {% include "partials/post-actions.html" %}
+      {% include "partials/linked-from.html" %}
 
 
       {% if config.extra.webmention_provider == "self_hosted" and not is_utility_page %}

@@ -6,6 +6,12 @@
 {% if not page.extra.no_kudos %}
 {% set share_title = page.title or config.title %}
 {% set share_url = page.permalink or config.base_url %}
+{# Copy controls (static/js/page-post-copy.js) and tools/backlinks.mjs read these. No title = untitled.
+   Posts dated before 2026-10-25 keep their published CC license (same rule as the footer). #}
+{% set copy_title = (page.title or "") | trim %}
+{% if copy_title == "Untitled" or copy_title == "(No title)" or copy_title == "(Untitled)" %}{% set copy_title = "" %}{% endif %}
+{% set copy_license = "© " ~ (page.date | date(format="%Y")) ~ " Michael Mitchell. All rights reserved." %}
+{% if page.date | date(format="%Y%m%d") | int < 20261025 %}{% set copy_license = "© Michael Mitchell. Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)." %}{% endif %}
 {% set bluesky_text = share_title ~ " " ~ share_url %}
 <div class="iw-post-cards">
 
@@ -16,8 +22,10 @@
       <span class="iw-card__chev"><i class="fas fa-chevron-down"></i></span>
     </summary>
     <div class="iw-card__body">
-      <div class="iw-share-row">
-        <button class="iw-share-btn iw-copy-link" type="button" data-share-url="{{ share_url }}"><i class="fas fa-link"></i> Copy link</button>
+      <div class="iw-share-row" data-post-url="{{ share_url }}" data-post-title="{{ copy_title }}" data-post-author="Michael Mitchell" data-post-license="{{ copy_license }}">
+        <button class="iw-share-btn iw-copy-link" type="button" data-copy="link" data-copied="Link copied."><i class="fas fa-link" aria-hidden="true"></i> <span class="iw-copy-label">Copy link</span></button>
+        <button class="iw-share-btn" type="button" data-copy="markdown" data-copied="Post copied as Markdown."><span aria-hidden="true">M↓</span> <span class="iw-copy-label">Copy as Markdown</span></button>
+        <button class="iw-share-btn" type="button" data-copy="prompt" data-copied="AI prompt copied."><span aria-hidden="true">✦</span> <span class="iw-copy-label">Copy AI prompt</span></button>
         <a class="iw-share-btn" href="mailto:?subject={{ share_title | urlencode }}&amp;body={{ bluesky_text | urlencode }}"><i class="fas fa-envelope"></i> Email</a>
         <a class="iw-share-bsky"
            href="https://bsky.app/intent/compose?text={{ bluesky_text | urlencode }}"
@@ -26,6 +34,8 @@
         </a>
         <button class="iw-share-btn iw-share-native" type="button" data-share-url="{{ share_url }}" data-share-title="{{ share_title }}"><i class="fas fa-arrow-up-from-bracket"></i> Share</button>
       </div>
+      <p class="post-copy-status" id="post-copy-status" role="status"></p>
+      <textarea class="post-copy-manual" id="post-copy-manual" aria-label="Text to copy" readonly hidden></textarea>
     </div>
   </details>
 
@@ -42,5 +52,6 @@
   </details>
 
 </div>
-<script src="/js/page-post-share.js"></script>
+<script src="/js/page-post-copy.js?v=20261206"></script>
+<script src="/js/page-post-share.js?v=20261206"></script>
 {% endif %}

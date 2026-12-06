@@ -5,8 +5,8 @@
 # This revision declares CSP_PHASE=2b-enforce (Phase 2b: csp/phase2.policy is enforced,
 # csp/phase3-report-only.policy is sent alongside as Report-Only, and violation reports go to
 # functions/api/csp-report.js). The build steps below are the dashboard's baseline command
-# recorded 2026-11-22 (docs/csp/phase0-baseline.md), unchanged. After them, four steps always
-# run: the preview step (nothing changes on master), the inline-code data for the collector,
+# recorded 2026-11-22 (docs/csp/phase0-baseline.md), unchanged. After them, five steps always
+# run: "Linked from" (a second build that adds links between posts), the preview step (nothing changes on master), the inline-code data for the collector,
 # the zero-inline gate (JOURNAL-CSP-01 Phase 3 step 6: no executable inline code on any page),
 # then the header gate.
 # Each later CSP phase edits this file and declares its own phase; the header gate
@@ -23,6 +23,9 @@ printf '%s  %s\n' '8f5132b3522412d04e395e0b25f6d68613ad272a873e54a2b3ebf66487302
 tar -xzf "$archive" -C "$zola_dir"
 "$zola_dir/zola" --version
 "$zola_dir/zola" build
+
+# --- "Linked from": find links between posts, then build once more with them (never blocks a post) ---
+node tools/backlinks.mjs "$zola_dir/zola"
 
 # --- Preview only: rebuild with the preview's own base URL, add the CSP fixtures (always runs) ---
 node tools/csp-preview.mjs "$zola_dir/zola"

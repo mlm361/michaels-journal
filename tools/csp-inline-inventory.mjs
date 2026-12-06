@@ -106,7 +106,7 @@ export function isExecutableUrl(value) {
 
 // One start tag from "<" at `start`: lower-cased name, attributes (entity-decoded values) and
 // the offset after ">" (the end of the text when the tag is never closed).
-function readTag(html, start) {
+export function readTag(html, start) {
   const n = html.length;
   let i = start + 1;
   const nameStart = i;

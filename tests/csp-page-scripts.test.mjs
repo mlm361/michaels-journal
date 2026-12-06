@@ -22,7 +22,7 @@ const PAGES = {
   'templates/gallery-slideshow.html': '/js/page-gallery-slideshow.js?v=20261129', // versioned: motion change 2026-11-29
   'themes/ergo/templates/notes.html': '/js/page-notes.js',
   'themes/ergo/templates/partials/pagination.html': '/js/page-pagination.js',
-  'themes/ergo/templates/partials/post-share.html': '/js/page-post-share.js',
+  'themes/ergo/templates/partials/post-share.html': '/js/page-post-share.js?v=20261206', // versioned: copy buttons moved out 2026-12-06
   'templates/search.html': '/js/page-search.js',
   'templates/townsquare.html': '/js/site-townsquare-footer.js',
   // Phase 3 step 4.
@@ -91,9 +91,10 @@ test('step 3: every page-*.js is loaded by exactly one template or page, none is
     assert.ok(m, `content/${page}.md: extra_js`);
     return m[1];
   });
-  const referenced = [...Object.values(PAGES).filter((s) => s.startsWith('/js/page-')).map((s) => s.slice(4).replace(/\?v=[\w-]+$/, '')), ...fromContent].sort();
+  const referenced = [...Object.values(PAGES).filter((s) => s.startsWith('/js/page-')).map((s) => s.slice(4).replace(/\?v=[\w-]+$/, '')), ...fromContent, 'page-post-copy.js'].sort();
+  assert.equal(read('themes/ergo/templates/partials/post-share.html').split('<script src="/js/page-post-copy.js?v=').length, 2);
   assert.deepEqual(present, referenced);
-  assert.equal(present.length, 11); // 7 from step 3, page-webmentions.js from step 4, 3 pages from step 6
+  assert.equal(present.length, 12); // 7 from step 3, page-webmentions.js from step 4, 3 pages from step 6, page-post-copy.js (post-share.html)
   for (const f of present) {
     const text = read(`static/js/${f}`);
     assert.doesNotThrow(() => new vm.Script(text, { filename: f }), f);
