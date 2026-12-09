@@ -40,22 +40,10 @@
       "url": "https://tinymind.eu",
       "wm-property": "repost-of",
       "wm-target": "https://mitchelltribe.com/2026/11/25/my-own-personal-getty-images/"
-    },
-    {
-      "author": {
-        "name": "Pip",
-        "photo": "/avatars/engagement/0108ea9d532a301848dc8e326551b85157920375804205604cf9e8e7a6ea3f10.webp",
-        "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu"
-      },
-      "platform": "sharkey",
-      "published": "2026-11-25T17:10:32.034Z",
-      "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu",
-      "wm-property": "like-of",
-      "wm-target": "https://mitchelltribe.com/2026/11/25/my-own-personal-getty-images/"
     }
   ],
-  "generated_at": "2026-12-09T05:59:55.103801+00:00",
-  "like_count": 2,
+  "generated_at": "2026-12-09T09:30:27.371580+00:00",
+  "like_count": 1,
   "reply_count": 1,
   "source_post_id": 1278,
   "type": "feed",

@@ -36,22 +36,10 @@
       "url": "https://tinymind.eu",
       "wm-property": "repost-of",
       "wm-target": "https://mitchelltribe.com/2026/11/23/one-less-pawprint/"
-    },
-    {
-      "author": {
-        "name": "Pip",
-        "photo": "/avatars/engagement/0108ea9d532a301848dc8e326551b85157920375804205604cf9e8e7a6ea3f10.webp",
-        "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu"
-      },
-      "platform": "sharkey",
-      "published": "2026-11-23T23:21:41.765Z",
-      "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu",
-      "wm-property": "like-of",
-      "wm-target": "https://mitchelltribe.com/2026/11/23/one-less-pawprint/"
     }
   ],
-  "generated_at": "2026-12-09T06:00:04.657762+00:00",
-  "like_count": 3,
+  "generated_at": "2026-12-09T09:30:36.326597+00:00",
+  "like_count": 2,
   "reply_count": 0,
   "source_post_id": 1280,
   "type": "feed",

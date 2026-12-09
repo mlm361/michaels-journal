@@ -67,30 +67,6 @@
     },
     {
       "author": {
-        "name": "Joe",
-        "photo": "/avatars/engagement/8b8aab675dee89adc45dee832d901b9095e4dbcdefc629dced04bb243fd5c80c.webp",
-        "url": "https://mitchelltribe.rodeo/@joetinymind@mastodon.social"
-      },
-      "platform": "sharkey",
-      "published": "2026-11-13T20:48:48.857Z",
-      "url": "https://mitchelltribe.rodeo/@joetinymind@mastodon.social",
-      "wm-property": "like-of",
-      "wm-target": "https://mitchelltribe.com/2026/11/13/where-did-all-the-feeds/"
-    },
-    {
-      "author": {
-        "name": "Pip",
-        "photo": "/avatars/engagement/0108ea9d532a301848dc8e326551b85157920375804205604cf9e8e7a6ea3f10.webp",
-        "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu"
-      },
-      "platform": "sharkey",
-      "published": "2026-11-13T13:40:51.621Z",
-      "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu",
-      "wm-property": "like-of",
-      "wm-target": "https://mitchelltribe.com/2026/11/13/where-did-all-the-feeds/"
-    },
-    {
-      "author": {
         "name": "Dan Knauss",
         "photo": "https://cdn.bsky.app/img/avatar/plain/did:plc:l2wpe7id7dsqhunqmu63ii2e/bafkreigcbcfb5yozy32trawbpfofhlmat6dtnqppzbqoxaat6w7qbgjq7q",
         "url": "https://bsky.app/profile/danknauss.com"
@@ -106,8 +82,8 @@
       "wm-target": "https://mitchelltribe.com/2026/11/13/where-did-all-the-feeds/"
     }
   ],
-  "generated_at": "2026-12-09T06:00:08.220511+00:00",
-  "like_count": 4,
+  "generated_at": "2026-12-09T09:30:39.916744+00:00",
+  "like_count": 2,
   "reply_count": 1,
   "source_post_id": 1274,
   "type": "feed",
