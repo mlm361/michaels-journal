@@ -24,22 +24,10 @@
       "url": "https://tinymind.eu",
       "wm-property": "repost-of",
       "wm-target": "https://mitchelltribe.com/2026/10/29/nostr-without-the-bitcoin/"
-    },
-    {
-      "author": {
-        "name": "Pip",
-        "photo": "/avatars/engagement/0108ea9d532a301848dc8e326551b85157920375804205604cf9e8e7a6ea3f10.webp",
-        "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu"
-      },
-      "platform": "sharkey",
-      "published": "2026-10-29T11:30:27.923Z",
-      "url": "https://mitchelltribe.rodeo/@pip@tinymind.eu",
-      "wm-property": "like-of",
-      "wm-target": "https://mitchelltribe.com/2026/10/29/nostr-without-the-bitcoin/"
     }
   ],
-  "generated_at": "2026-12-09T02:01:54.103850+00:00",
-  "like_count": 2,
+  "generated_at": "2026-12-09T05:32:42.449168+00:00",
+  "like_count": 1,
   "reply_count": 0,
   "source_post_id": 1270,
   "type": "feed",
