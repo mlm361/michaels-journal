@@ -30,6 +30,7 @@
       <outline type="rss" text="Vincent Ritter" title="Vincent Ritter" xmlUrl="https://vincentritter.com/feeds/all.rss" htmlUrl="https://vincentritter.com"/>
       <outline type="rss" text="Ye Olde Blogroll" title="Ye Olde Blogroll" xmlUrl="https://blogroll.org/feed" htmlUrl="https://blogroll.org"/>
       <outline type="rss" text="Bubbles.town" title="Bubbles.town" xmlUrl="https://bubbles.town/feed" htmlUrl="https://bubbles.town/"/>
+      <outline type="rss" text="Dead Parrot BBS" title="Dead Parrot BBS" xmlUrl="https://deadparrotbbs.com/feed/" htmlUrl="https://deadparrotbbs.com/"/>
     </outline>
     <outline text="Personal" title="Personal">
       <outline type="rss" text="Along the Ray" title="Along the Ray" xmlUrl="https://alongtheray.com/feed.rss" htmlUrl="https://alongtheray.com"/>
