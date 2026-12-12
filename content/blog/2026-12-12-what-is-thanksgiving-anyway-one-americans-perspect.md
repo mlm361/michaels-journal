@@ -11,6 +11,12 @@ tags = [ "opinion", "personal",]
 [extra]
 stats_word_count = 894
 stats_reading_time = 5
+
+[extra.posse]
+mastodon = "https://mitchelltribe.social/@michael/117771698122346878"
+bluesky = "https://bsky.app/profile/mitchelltribe.com/post/3n4h6ju5sko2q"
+sharkey = "https://mitchelltribe.rodeo/notes/aunjkg8smrvr002k"
+nostr = "https://jumble.social/nevent1qqspa7tj0ky9ruq2fztwpgf57snjd9nsk89ljeayw882hd8eactk2acpr4mhxue69uhhyetvv9ujumtfw33ksetvd368y6tzv5hxxmmdqyxhwumn8ghj7mn0wvhxcmmvqy28wumn8ghj7un9d3shjtnyv9kh2uewd9hsygp02vfgtvcm7q2ru6ld4mgg6g36d4anva2m6vfu2yncn3ae9tjflc6xr0y5"
 +++
 
 <data class="p-summary" value="See, it is always better to read to the end. I started reading Gordon McLean&#x27;s What Is Thanksgiving Anyway? and thought he was making fun of us &quot;fat&quot; Americans and our American holiday. (Actually, it is a Canadian holiday too; they..."></data>
