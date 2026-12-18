@@ -71,16 +71,6 @@
 .archive-excerpt-link {
   color: rgba(36, 94, 62, 0.95);
 }
-.archive-note-tag {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: rgba(74, 144, 226, 0.15);
-  color: rgba(74, 144, 226, 1);
-  margin-left: 0.4rem;
-}
 .archive-untitled-marker {
   color: #c7a300;
   font-weight: 800;
@@ -196,9 +186,9 @@
             <time datetime="{{ entry.date | date(format='%Y-%m-%d') }}">{{ entry.date | date(format="%b %d") }}</time>
           </a>
           <a class="{% if is_placeholder_title %}archive-excerpt-link{% endif %}" href="{{ entry.permalink }}">
-            {% if has_titleless_label %}<span class="sr-only">Untitled post: </span>{% elif is_placeholder_title %}<span class="archive-untitled-marker" aria-hidden="true">✦</span><span class="sr-only">Untitled post: </span>{% elif is_note %}<span class="archive-note-marker" aria-hidden="true">📝</span><span class="sr-only">Note: </span>{% endif %}{{ link_text }}
+            {# A generated label only changes the link text. Notes always use the pencil. #}
+            {% if is_note %}<span class="archive-note-marker" aria-hidden="true">📝</span><span class="sr-only">Note: </span>{% elif is_placeholder_title %}<span class="archive-untitled-marker" aria-hidden="true">✦</span><span class="sr-only">Untitled post: </span>{% endif %}{{ link_text }}
           </a>
-          {% if is_note and not is_placeholder_title %}<span class="archive-note-tag">note</span>{% endif %}
         </li>
 
       {% endfor %}
