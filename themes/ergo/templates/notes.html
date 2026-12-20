@@ -72,26 +72,8 @@
     opacity: 0.82;
     pointer-events: none;
   }
-  .sticky-note .youtube {
-    width: min(360px, 100%);
-    aspect-ratio: 9 / 16;
-    margin: 1.1rem auto 0;
-    background: #000;
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 8px 18px rgba(40, 34, 16, 0.18);
-  }
-  .sticky-note .youtube > iframe { width: 100%; height: 100%; display: block; }
-  /* Compact pinned sticky for notes with a video embed: small like a real
-     sticky note by default, with a click-to-expand back to full size. Text-only
-     pinned notes are unaffected (no .has-media class). */
-  .sticky-note.has-media { max-width: 300px; }
-  .sticky-note.has-media .youtube,
-  .sticky-note.has-media .vimeo { width: min(200px, 100%); transition: width 0.25s ease; }
-  .sticky-note.has-media .note-body :is(iframe, video) { max-width: 100%; }
-  .sticky-note.has-media.is-expanded { max-width: 540px; }
-  .sticky-note.has-media.is-expanded .youtube,
-  .sticky-note.has-media.is-expanded .vimeo { width: min(360px, 100%); }
+  .sticky-note.has-media { max-width: 34rem; transform: none; }
+  .sticky-note.has-media.is-expanded { max-width: 100%; }
   .sticky-note-toggle {
     display: inline-block;
     margin-top: 0.9rem;
@@ -124,6 +106,8 @@
   }
   html.theme-dark .sticky-note .note-permalink { color: #f1ce64; }
 </style>
+<link rel="stylesheet" href="/css/note-content.css?v=20261218">
+<script src="/js/note-content.js?v=20261218" defer></script>
 {% endblock head_extra %}
 
 {% block content %}
@@ -165,7 +149,8 @@
               </time>
             </a>
           </div>
-          <div class="note-body e-content">
+          {% include "partials/note-title.html" %}
+          <div class="note-body e-content"{% if page.extra.image %} data-thumbnail="{{ page.extra.image }}"{% endif %}{% if page.description %} data-description="{{ page.description }}"{% endif %}>
             {{ page.content | safe }}
           </div>
           {% if note_has_embed %}
@@ -196,15 +181,16 @@
     {% set_global current_year = year %}
     {% endif %}
 
-    <article class="note-item">
+    <article class="note-item h-entry">
       <div class="note-meta">
-        <a href="{{ page.permalink }}" class="note-permalink">
-          <time datetime="{{ page.date | date(format='%Y-%m-%dT%H:%M:%S%:z') }}">
+        <a href="{{ page.permalink }}" class="note-permalink u-url u-uid">
+          <time class="dt-published" datetime="{{ page.date | date(format='%Y-%m-%dT%H:%M:%S%:z') }}">
             {{ page.date | date(format="%b %-d, %Y · %-I:%M %p") }}
           </time>
         </a>
       </div>
-      <div class="note-body">
+      {% include "partials/note-title.html" %}
+      <div class="note-body e-content"{% if page.extra.image %} data-thumbnail="{{ page.extra.image }}"{% endif %}{% if page.description %} data-description="{{ page.description }}"{% endif %}>
         {{ page.content | safe }}
       </div>
     </article>

@@ -1,0 +1,7 @@
+{% if page.title and page.title | trim and page.title | trim | lower != "untitled" %}
+  {% if single_note or false %}
+    <h1 class="note-title p-name">{{ page.title }}</h1>
+  {% else %}
+    <h2 class="note-title p-name"><a href="{{ page.permalink }}">{{ page.title }}</a></h2>
+  {% endif %}
+{% endif %}

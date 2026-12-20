@@ -11,6 +11,8 @@
   .single-note .note-body img { max-width: 100%; height: auto; border-radius: 6px; }
   .single-note .post-response { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(128,128,128,0.15); }
 </style>
+<link rel="stylesheet" href="/css/note-content.css?v=20261218">
+<script src="/js/note-content.js?v=20261218" defer></script>
 {% include "partials/webmentions-style.html" %}
 <link rel="stylesheet" href="/css/post-engagement.css?v=20261206">
 {% endblock head_extra %}
@@ -25,7 +27,9 @@
 <section class="post_container">
   <article class="single-note h-entry">
     <a class="u-url u-uid mf2-hidden" href="{{ page.permalink }}">{{ page.permalink }}</a>
+    {% if not page.title or page.title | trim | lower == "untitled" %}
     <span class="p-name mf2-hidden">Note from Michael Mitchell on {{ page.date | date(format="%B %-d, %Y") }}</span>
+    {% endif %}
     <div class="p-author h-card mf2-hidden">
       <a class="p-name u-url" href="{{ config.base_url }}">Michael Mitchell</a>
       <img class="u-photo" src="{{ config.base_url }}/img/{{ config.extra.profile }}" alt="">
@@ -40,7 +44,9 @@
       </span>
     </div>
 
-    <div class="note-body e-content">
+    {% set single_note = true %}
+    {% include "partials/note-title.html" %}
+    <div class="note-body e-content"{% if page.extra.image %} data-thumbnail="{{ page.extra.image }}"{% endif %}{% if page.description %} data-description="{{ page.description }}"{% endif %}>
       {{ page.content | safe }}
     </div>
 
