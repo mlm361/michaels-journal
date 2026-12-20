@@ -33,6 +33,7 @@
       player.className = short ? 'youtube note-short' : 'youtube';
       const frame = document.createElement('iframe');
       frame.title = short ? 'YouTube Short' : 'YouTube video';
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
       frame.src = 'https://www.youtube.com/embed/' + id;
       frame.allowFullscreen = true;
       frame.loading = 'lazy';
@@ -48,7 +49,9 @@
       anchor.textContent = text;
       p.replaceChildren(anchor);
     }
-    if (['mp3','m4a','ogg','wav','opus','mp4','webm','mov'].includes(ext)) {
+    // Keep these origins aligned with media-src in csp/phase3.policy.
+    const canPlay = url.origin === location.origin || url.origin === 'https://media.mitchelltribe.xyz';
+    if (canPlay && ['mp3','m4a','ogg','wav','opus','mp4','webm','mov'].includes(ext)) {
       const media = document.createElement(['mp4','webm','mov'].includes(ext) ? 'video' : 'audio');
       media.controls = true;
       media.preload = 'none';
@@ -103,7 +106,7 @@
       const split = first.textContent.slice(0, 360).lastIndexOf(' ');
       if (split > 160) {
         const rest = document.createElement('p');
-        rest.textContent = first.textContent.slice(split);
+        rest.textContent = first.textContent.slice(split + 1);
         first.textContent = first.textContent.slice(0, split);
         details.append(rest);
       }
