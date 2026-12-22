@@ -14,6 +14,12 @@ titleless_label = "A few years ago I"
 post_type = "note"
 zola_content_type = "note"
 is_note = true
+
+[extra.posse]
+mastodon = "https://mitchelltribe.social/@michael/117827862441954953"
+bluesky = "https://bsky.app/profile/mitchelltribe.com/post/3n5a4ofb7ti2l"
+sharkey = "https://mitchelltribe.rodeo/notes/av1psx42zdvo0001"
+nostr = "https://jumble.social/nevent1qqsf8l40uulqmkz6lwg84vmedj6y9pvj32yy730eltuqyx6tkys2ejqpr4mhxue69uhhyetvv9ujumtfw33ksetvd368y6tzv5hxxmmdqyxhwumn8ghj7mn0wvhxcmmvqy28wumn8ghj7un9d3shjtnyv9kh2uewd9hsygp02vfgtvcm7q2ru6ld4mgg6g36d4anva2m6vfu2yncn3ae9tjflcruez8d"
 +++
 
 <data class="p-summary" value="A few years ago, I signed up for Nextdoor, the neighborhood app, because of some things that were happening in my neighborhood. I&#x27;m glad I did at the time, as a house a few streets over exploded and shook our windows violently. The app..."></data>
