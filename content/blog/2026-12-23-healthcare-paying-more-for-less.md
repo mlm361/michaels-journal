@@ -11,6 +11,12 @@ tags = [ "health", "opinion", "politics",]
 [extra]
 stats_word_count = 215
 stats_reading_time = 2
+
+[extra.posse]
+mastodon = "https://mitchelltribe.social/@michael/117839370962693842"
+bluesky = "https://bsky.app/profile/mitchelltribe.com/post/3n5fa7ufl6c2w"
+sharkey = "https://mitchelltribe.rodeo/notes/av4mcrnsbl3e0002"
+nostr = "https://jumble.social/nevent1qqsd40qdvgdmwvxkah9mpjhxcgznyth0jafat4pac5c7zpn09mnkpxgpr4mhxue69uhhyetvv9ujumtfw33ksetvd368y6tzv5hxxmmdqyxhwumn8ghj7mn0wvhxcmmvqy28wumn8ghj7un9d3shjtnyv9kh2uewd9hsygp02vfgtvcm7q2ru6ld4mgg6g36d4anva2m6vfu2yncn3ae9tjflcausgka"
 +++
 
 <data class="p-summary" value="Soaring health costs are splitting up some couples&#x27; insurance coverage By Avery Lotz · via Axios Read original post → This is one of many reasons why I am glad I am not married. I have single coverage plan at work and am single, every..."></data>
