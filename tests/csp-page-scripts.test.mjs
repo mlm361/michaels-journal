@@ -20,7 +20,7 @@ const PAGES = {
   'templates/archive.html': '/js/page-archive.js',
   'templates/gallery/single.html': '/js/page-gallery-single.js',
   'templates/gallery-slideshow.html': '/js/page-gallery-slideshow.js?v=20261129', // versioned: motion change 2026-11-29
-  'themes/ergo/templates/notes.html': '/js/page-notes.js',
+  'themes/ergo/templates/notes.html': '/js/page-notes.js?v=20261225',
   'themes/ergo/templates/partials/pagination.html': '/js/page-pagination.js',
   'themes/ergo/templates/partials/post-share.html': '/js/page-post-share.js?v=20261206', // versioned: copy buttons moved out 2026-12-06
   'templates/search.html': '/js/page-search.js',
@@ -179,12 +179,42 @@ test('step 3: the pager input goes to the typed page, clamps, and resets on bad 
   assert.deepEqual(run(2, 9, '2'), { href: '', value: '2' });
 });
 
+test('a cached Notes page drops only dated pins at Eastern midnight', () => {
+  let clock = '2027-07-01T03:59:59Z';
+  let wake;
+  const dated = { dataset: { pinThrough: '20270630' }, remove: () => entries.delete(dated) };
+  const entries = new Set([dated, {}]);
+  const pins = {
+    querySelectorAll: () => [...entries].filter(n => n.dataset),
+    querySelector: s => s === '.sticky-note' ? entries.size : entries.has(dated),
+  };
+  const empty = { hidden: true };
+  vm.runInNewContext(read('static/js/page-notes.js'), {
+    document: { querySelector: s => s === '.sticky-notes' ? pins : empty,
+      querySelectorAll: () => [], addEventListener() {} },
+    window: { addEventListener() {} },
+    Date: class extends Date { constructor() { super(clock); } },
+    clearTimeout() {}, setTimeout(fn, ms) { wake = fn; assert.equal(ms, 1000); },
+  });
+  assert.equal(entries.size, 2);
+  clock = '2027-07-01T04:00:00Z';
+  wake();
+  assert.equal(entries.size, 1);
+  assert.equal(entries.has(dated), false);
+  assert.equal(empty.hidden, true);
+  entries.clear();
+  entries.add(dated);
+  wake();
+  assert.equal(pins.hidden, true);
+  assert.equal(empty.hidden, false);
+});
+
 test('step 3: notes Expand/Collapse toggles the note and the button label', () => {
   const set = new Set();
   const note = { classList: { toggle(c) { if (set.has(c)) { set.delete(c); return false; } set.add(c); return true; } } };
   const attrs = {};
   const btn = listenerTarget({ textContent: 'Expand', closest: () => note, setAttribute: (k, v) => { attrs[k] = v; } });
-  vm.runInNewContext(read('static/js/page-notes.js'), { document: { querySelectorAll: () => [btn] } });
+  vm.runInNewContext(read('static/js/page-notes.js'), { document: { querySelector: () => null, querySelectorAll: () => [btn] } });
   const click = btn.listeners.find((l) => l.type === 'click').fn;
   click();
   assert.deepEqual([btn.textContent, attrs['aria-expanded'], set.has('is-expanded')], ['Collapse', 'true', true]);

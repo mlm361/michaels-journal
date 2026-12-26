@@ -79,6 +79,22 @@
 .archive-note-marker {
   margin-right: 0.3rem;
 }
+.archive-note-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #e3efff;
+  color: #215da5;
+}
+html.theme-dark .archive-note-tag {
+  background: #203957;
+  color: #abd3ff;
+}
 .archive-key .archive-note-marker {
   margin-right: 0;
 }
@@ -188,6 +204,7 @@
           <a class="{% if is_placeholder_title %}archive-excerpt-link{% endif %}" href="{{ entry.permalink }}">
             {# A generated label only changes the link text. Notes always use the pencil. #}
             {% if is_note %}<span class="archive-note-marker" aria-hidden="true">📝</span><span class="sr-only">Note: </span>{% elif is_placeholder_title %}<span class="archive-untitled-marker" aria-hidden="true">✦</span><span class="sr-only">Untitled post: </span>{% endif %}{{ link_text }}
+            {% if is_note %}<span class="archive-note-tag" aria-hidden="true">NOTE</span>{% endif %}
           </a>
         </li>
 

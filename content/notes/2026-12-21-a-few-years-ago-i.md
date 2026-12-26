@@ -15,6 +15,10 @@ post_type = "note"
 zola_content_type = "note"
 is_note = true
 
+[extra.sticky_note]
+enabled = true
+active = true
+
 [extra.posse]
 mastodon = "https://mitchelltribe.social/@michael/117827862441954953"
 bluesky = "https://bsky.app/profile/mitchelltribe.com/post/3n5a4ofb7ti2l"
