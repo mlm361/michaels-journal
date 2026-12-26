@@ -64,6 +64,12 @@
     var c = cond(now.cond);
     return {
       observed: observed,
+      alerts: SITE === 'journal' ? list(raw.alerts, 12).filter(function (a) {
+        return a && typeof a.event === 'string' && /^[A-Za-z0-9 -]{3,70}$/.test(a.event) &&
+          [a.onset, a.end, a.until].every(function (v) { return Number.isInteger(v) && v >= 1e9 && v <= 1e10; }) &&
+          Number.isInteger(raw.generated) && a.onset < a.end && a.until <= a.end &&
+          a.until <= Math.min(raw.generated, Date.now() / 1000) + 1800;
+      }) : [],
       place: shortText(raw.place, 40) || 'Brandon, FL',
       now: {
         cond: c,
@@ -284,11 +290,27 @@
     var age = Date.now() / 1000 - d.observed;
     return age > OFFLINE_S ? 'offline' : age > STALE_S ? 'stale' : 'live';
   }
+  function alertHtml(d, full) {
+    // An issued advisory is relevant before its start time. Its bulletin can
+    // expire or need refreshing sooner than the event itself ends.
+    return (d.alerts || []).filter(function (a) { return a.until * 1000 > Date.now(); }).map(function (a) {
+      var day = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' });
+      var start = day.format(a.onset * 1000), finish = day.format(a.end * 1000);
+      var when = start + ' · ' + clock(a.onset) + ' – ' + (start === finish ? '' : finish + ' · ') + clock(a.end) + ' ET';
+      var url = 'https://forecast.weather.gov/showsigwx.php?warnzone=FLZ251&warncounty=FLC057&firewxzone=FLZ251&local_place1=Brandon+FL&product1=' +
+        encodeURIComponent(a.event).replace(/%20/g, '+');
+      return '<a class="wx-bulletin" data-wx-until="' + a.until + '" href="' + esc(url) + '" rel="noreferrer noopener" target="_blank"' +
+        ' aria-label="' + esc(a.event + ', ' + when + '. Open the National Weather Service bulletin in a new tab') + '">' +
+        '<span aria-hidden="true">⚠</span><span><strong>' + esc(a.event) + '</strong>' +
+        (full ? '<small>' + esc(when) + '</small>' : '') + '</span><span aria-hidden="true">↗</span></a>';
+    }).join('');
+  }
   function widgetHtml(d) {
     var n = d.now, state = ageState(d), q = d.aqi ? AQI[d.aqi] : null;
     if (state === 'offline') {
       return '<div class="wx-sky wx-card wx-sky-offline"><div class="wx-in"><div class="wx-place">' + PIN + esc(d.place) + '</div>' +
-        '<div class="wx-offline-msg">The weather station is offline.</div><div class="wx-foot"><span>Last reading ' + esc(ago(d.observed)) + '</span>' +
+        '<div class="wx-offline-msg">The weather station is offline.</div>' + alertHtml(d, false) +
+        '<div class="wx-foot"><span>Last reading ' + esc(ago(d.observed)) + '</span>' +
         '<a href="' + PAGE_URL + '">Full weather ›</a></div></div></div>';
     }
     var hl = [];
@@ -306,6 +328,7 @@
         '<div class="wx-stat">UV<b>' + fmt(n.uv) + '</b></div>' +
         '<div class="wx-stat">Air<b>' + esc(q ? q.short : '–') + '</b></div>' +
       '</div>' +
+      alertHtml(d, false) +
       '<div class="wx-foot"><span><span class="wx-live' + (state === 'stale' ? ' wx-live-stale' : '') + '"></span>' +
         '<span class="wx-ago" data-wx-epoch="' + d.observed + '">Updated ' + esc(ago(d.observed)) + '</span></span>' +
         '<a href="' + PAGE_URL + '">Full weather ›</a></div>' +
@@ -400,7 +423,7 @@
       '<div class="wx-sub">' + esc(sub.join(' · ')) + '</div></div>' +
       '<div class="wx-side-note">' + esc(d.place) + '<br><span class="wx-live' + (state !== 'live' ? ' wx-live-stale' : '') + '"></span>' +
       '<span class="wx-ago" data-wx-epoch="' + d.observed + '">' + esc(state === 'offline' ? 'Station offline, last reading ' + ago(d.observed) : 'Updated ' + ago(d.observed)) + '</span></div></div>' +
-      hourlyHtml(d) + '</div></div>';
+      alertHtml(d, true) + hourlyHtml(d) + '</div></div>';
 
     var dewTxt = n.dew === null ? '–' : deg(n.dew);
     var pressTxt = n.pressure === null ? '–' : n.pressure.toFixed(2) + ' inHg' + (n.trend ? ', ' + n.trend : '');
@@ -428,6 +451,7 @@
 
     return '<p class="wx-intro">The weather in my backyard in Brandon, Florida, measured by my own Tempest weather station.</p>' +
       head + hero +
+      (SITE === 'journal' ? '<p class="wx-intro">Select a local alert for the National Weather Service bulletin. Alerts can be delayed. Check <a href="https://forecast.weather.gov/MapClick.php?zoneid=FLZ251" rel="noreferrer noopener" target="_blank">NWS Inland Hillsborough</a> for the latest warnings.</p>' : '') +
       '<h2 class="wx-h2">Today’s details</h2><div class="wx-grid">' + tiles1 + '</div>' +
       '<h2 class="wx-h2">The last 24 hours</h2><div class="wx-grid"><div class="wx-tile wx-wide"><h4>Temperature</h4>' + tempChart(d.history.temp) +
         '<h4 class="wx-h4-gap">Pressure</h4>' + pressureChart(d.history.pressure) + '</div></div>' +
@@ -514,6 +538,20 @@
       else page.innerHTML = '<p class="wx-intro">Weather data is unavailable right now. Please check back in a few minutes.</p>';
     }
     firstRender = false;
+    expireBulletins(doc);
+  }
+  var bulletinTimer;
+  function expireBulletins(doc) {
+    if (SITE !== 'journal') return;
+    if (bulletinTimer) root.clearTimeout(bulletinTimer);
+    var next = Infinity;
+    var links = doc.querySelectorAll('.wx-bulletin[data-wx-until]');
+    for (var i = 0; i < links.length; i++) {
+      var left = Number(links[i].getAttribute('data-wx-until')) * 1000 - Date.now();
+      if (left <= 0) links[i].remove();
+      else next = Math.min(next, left);
+    }
+    if (isFinite(next)) bulletinTimer = root.setTimeout(function () { expireBulletins(doc); }, next);
   }
   function tickAgo(doc) {
     var els = doc.querySelectorAll('.wx-ago[data-wx-epoch]');
@@ -564,6 +602,7 @@
       placeSide(doc);
     }
     load(doc, true);
+    if (SITE === 'journal') root.addEventListener('pageshow', function () { expireBulletins(doc); });
     root.setInterval(function () { if (!motionOff()) load(doc); }, REFRESH_MS);
     root.setInterval(function () { if (!motionOff()) tickAgo(doc); }, 60 * 1000);
     // Motion back on: fetch fresh readings straight away instead of waiting for the next tick.

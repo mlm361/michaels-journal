@@ -301,6 +301,49 @@ function loadWidget() {
   return context.window.MichaelWeather;
 }
 
+test('alert updates and cancellations round-trip without a new station reading', async () => {
+  const env = { WEATHER_KV: memoryKv(), WEATHER_PUSH_TOKEN: 'local weather test fixture' };
+  const now = Math.floor(Date.now() / 1000);
+  const data = sample();
+  const current = { event: 'Cold Weather Advisory', onset: now + 300, end: now + 10800, until: now + 900 };
+  for (const alerts of [[current, { ...current, event: 'High Wind Watch', until: now - 1 }], []]) {
+    const request = post({ ...data, alerts }, env.WEATHER_PUSH_TOKEN);
+    assert.equal((await onRequestPost({ request, env })).status, 200);
+    const response = await onRequestGet({ request: get(), env });
+    assert.deepEqual((await response.json()).alerts, alerts.length ? [current] : []);
+  }
+});
+
+test('weather alerts are optional and never carry location, URLs or free-form text', () => {
+  const now = Math.floor(Date.now() / 1000);
+  const alert = { event: 'Cold Weather Advisory', onset: now + 3600, end: now + 25200, until: now + 900 };
+  assert.ok(validSnapshot(sample()));
+  assert.ok(validSnapshot(sample({ alerts: [alert] })));
+  for (const extra of [{ event: 'Private Station' }, { url: 'https://example.org/' },
+    { latitude: 1 }, { description: 'free text' }, { until: 'tomorrow' }]) {
+    assert.equal(validSnapshot(sample({ alerts: [{ ...alert, ...extra }] })), false);
+  }
+  assert.equal(validSnapshot(sample({ alerts: Array(13).fill(alert) })), false);
+});
+
+test('widget and weather page link issued advisories before onset, hide stale ones and keep the station private', () => {
+  const W = loadWidget();
+  const now = Math.floor(Date.now() / 1000);
+  const item = { event: 'Cold Weather Advisory', onset: now + 7200, end: now + 28800, until: now + 900 };
+  const data = sample({ alerts: [item, { ...item, event: 'High Wind Watch' },
+    { ...item, event: 'Tornado Warning', until: now - 1 }, { ...item, event: '<script>' }, null] });
+  const d = W.normalize(data);
+  for (const html of [W.widgetHtml(d), W.pageHtml(d)]) {
+    assert.equal((html.match(/class="wx-bulletin"/g) || []).length, 2);
+    assert.match(html, /https:\/\/forecast\.weather\.gov\/showsigwx\.php\?warnzone=FLZ251[^"]+product1=Cold\+Weather\+Advisory/);
+    assert.doesNotMatch(html, /Tornado Warning|<script>|tempestwx\.com/);
+    assert.match(html, / ET\. Open the National Weather Service bulletin/);
+  }
+  const other = loadAs({ src: 'https://michaelreflects.com/js/weather.js', 'data-wx-site': 'ponders' });
+  assert.doesNotMatch(other.widgetHtml(other.normalize(data)), /wx-bulletin/);
+  assert.doesNotMatch(W.widgetHtml(W.normalize(sample())), /wx-bulletin/);
+});
+
 test('Rain tile shows completed-week rain and distinguishes zero from missing records', () => {
   const W = loadWidget();
   const old = sample();

@@ -34,6 +34,47 @@ const arr = (of, min, max) => ({ t: 'arr', of, min, max });
 const oneOf = (...values) => ({ t: 'enum', values });
 const BOOL = { t: 'bool' };
 const EPOCH = num(1e9, 1e10, true);
+// NWS /alerts/types. Only known public product names and bounded times cross
+// this boundary. Never accept a URL, location, station ID or bulletin text.
+const NWS_EVENT = oneOf(
+    "911 Telephone Outage", "Administrative Message", "Air Quality Alert",
+    "Air Stagnation Advisory", "Ashfall Advisory", "Ashfall Warning",
+    "Avalanche Advisory", "Avalanche Warning", "Avalanche Watch",
+    "Beach Hazards Statement", "Blizzard Warning", "Blowing Dust Advisory",
+    "Blowing Dust Warning", "Blue Alert", "Brisk Wind Advisory",
+    "Child Abduction Emergency", "Civil Danger Warning", "Civil Emergency Message",
+    "Coastal Flood Advisory", "Coastal Flood Statement", "Coastal Flood Warning",
+    "Coastal Flood Watch", "Cold Weather Advisory", "Dense Fog Advisory",
+    "Dense Smoke Advisory", "Dust Advisory", "Dust Storm Warning",
+    "Earthquake Warning", "Evacuation Immediate", "Extreme Heat Warning",
+    "Extreme Heat Watch", "Extreme Cold Warning", "Extreme Cold Watch",
+    "Extreme Fire Danger", "Extreme Wind Warning", "Fire Warning",
+    "Fire Weather Watch", "Flash Flood Statement", "Flash Flood Warning",
+    "Flash Flood Watch", "Flood Advisory", "Flood Statement",
+    "Flood Warning", "Flood Watch", "Freeze Warning",
+    "Freeze Watch", "Freezing Fog Advisory", "Freezing Spray Advisory",
+    "Frost Advisory", "Gale Warning", "Gale Watch",
+    "Hazardous Materials Warning", "Hazardous Seas Warning", "Hazardous Seas Watch",
+    "Hazardous Weather Outlook", "Heat Advisory", "Heavy Freezing Spray Warning",
+    "Heavy Freezing Spray Watch", "High Surf Advisory", "High Surf Warning",
+    "High Wind Warning", "High Wind Watch", "Hurricane Force Wind Warning",
+    "Hurricane Force Wind Watch", "Hurricane Warning", "Hurricane Watch",
+    "Hydrologic Outlook", "Ice Storm Warning", "Lake Effect Snow Warning",
+    "Lake Wind Advisory", "Lakeshore Flood Advisory", "Lakeshore Flood Statement",
+    "Lakeshore Flood Warning", "Lakeshore Flood Watch", "Law Enforcement Warning",
+    "Local Area Emergency", "Low Water Advisory", "Marine Weather Statement",
+    "Nuclear Power Plant Warning", "Radiological Hazard Warning", "Red Flag Warning",
+    "Rip Current Statement", "Severe Thunderstorm Warning", "Severe Thunderstorm Watch",
+    "Severe Weather Statement", "Shelter In Place Warning", "Short Term Forecast",
+    "Small Craft Advisory", "Snow Squall Warning", "Special Marine Warning",
+    "Special Weather Statement", "Storm Surge Warning", "Storm Surge Watch",
+    "Storm Warning", "Storm Watch", "Test",
+    "Tornado Warning", "Tornado Watch", "Tropical Cyclone Local Statement",
+    "Tropical Storm Warning", "Tropical Storm Watch", "Tsunami Advisory",
+    "Tsunami Warning", "Tsunami Watch", "Typhoon Warning",
+    "Typhoon Watch", "Volcano Warning", "Wind Advisory",
+    "Winter Storm Warning", "Winter Storm Watch", "Winter Weather Advisory",
+);
 const TEMP = num(-60, 140);
 const COND = oneOf(...CONDS);
 const PCT = num(0, 100);
@@ -46,6 +87,7 @@ const SCHEMA = obj({
   generated: EPOCH,
   observed: EPOCH,
   place: oneOf(PLACE),
+  alerts: { ...arr(obj({ event: NWS_EVENT, onset: EPOCH, end: EPOCH, until: EPOCH }), 0, 12), optional: true },
   now: obj({
     cond: COND,
     label: LABEL,
@@ -209,6 +251,11 @@ export async function onRequestGet({ request, env }) {
   try {
     const raw = await kv.get(KEY);
     data = raw ? publicSnapshot(JSON.parse(raw)) : null;
+    if (data?.alerts) {
+      const now = Date.now() / 1000;
+      data.alerts = data.alerts.filter(a => a.onset < a.end && a.until <= a.end &&
+        a.until > now && a.until <= Math.min(now, data.generated) + 1800);
+    }
   } catch (_error) {
     data = null;
   }
