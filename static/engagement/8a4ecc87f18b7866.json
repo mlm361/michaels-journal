@@ -27,6 +27,17 @@
     },
     {
       "author": {
+        "name": "Chloe Marie ✨",
+        "url": "https://mitchelltribe.rodeo/@justchloe@closertome.xyz"
+      },
+      "platform": "sharkey",
+      "published": "2026-12-26T02:40:19.356Z",
+      "url": "https://mitchelltribe.rodeo/@justchloe@closertome.xyz",
+      "wm-property": "like-of",
+      "wm-target": "https://mitchelltribe.com/2026/11/08/the-election-a-warning-to/"
+    },
+    {
+      "author": {
         "name": "Maddie the Baddie 💋",
         "url": "https://mitchelltribe.rodeo/@maddie@letschatnow.me"
       },
@@ -49,8 +60,8 @@
       "wm-target": "https://mitchelltribe.com/2026/11/08/the-election-a-warning-to/"
     }
   ],
-  "generated_at": "2026-12-24T05:20:12.828327+00:00",
-  "like_count": 3,
+  "generated_at": "2026-12-26T02:59:26.921094+00:00",
+  "like_count": 4,
   "reply_count": 0,
   "source_post_id": 1273,
   "type": "feed",
