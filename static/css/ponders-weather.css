@@ -5,6 +5,9 @@
 
 html.wx-ponders .wx { --wx-text: #212121; --wx-muted: #757575; --wx-accent: #2c4e3f; font-family: Roboto, sans-serif; }
 html.wx-ponders .mpwx .wx a, html.wx-ponders .wx-page .wx-sky a { color: inherit; }
+/* Alert link: dark text on its own pale yellow, never the card's white */
+html.wx-ponders .wx .wx-sky a.wx-bulletin { color: #472c04; }
+html.wx-ponders .mpwx-side .wx-sky a.wx-bulletin { padding-inline: 8px; font-size: 13px; }
 
 /* Card: Blogger corners and shadow instead of the journal's rounder, deeper card */
 html.wx-ponders .mpwx .wx-card { border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, .30); }
@@ -35,7 +38,7 @@ html.wx-ponders .wx-page .wx-h2::before, html.wx-ponders .wx-page .wx-h2::after 
 html.wx-ponders .wx-page .wx-hero { border-radius: 8px; box-shadow: 0 1px 4px rgba(0, 0, 0, .30); }
 html.wx-ponders .wx-page .wx-tile { background: #ffffff; border: 0; border-radius: 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, .22); }
 html.wx-ponders .wx-page .wx-tile h4 { color: #2c4e3f; }
-html.wx-ponders .wx-page .wx-about a { color: #2c4e3f; }
+html.wx-ponders .wx-page .wx-about a, html.wx-ponders .wx-page .wx-intro a { color: #2c4e3f; }
 html.wx-ponders .wx-page .wx-kv span:first-child { color: #757575; }
 html.wx-ponders .wx-page ul { margin: 6px 0 0; padding-left: 18px; }
 html.wx-ponders .wx-page .wx-moon-img { border-radius: 50%; }

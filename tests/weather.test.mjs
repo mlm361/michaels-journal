@@ -350,8 +350,16 @@ test('widget and weather page link issued advisories before onset, hide stale on
     assert.doesNotMatch(html, /Tornado Warning|<script>|tempestwx\.com/);
     assert.match(html, / ET\. Open the National Weather Service bulletin/);
   }
+  // michaelponders.com reads the same file, so it shows the same alerts and the same guidance.
   const other = loadAs({ src: 'https://michaelreflects.com/js/weather.js', 'data-wx-site': 'ponders' });
-  assert.doesNotMatch(other.widgetHtml(other.normalize(data)), /wx-bulletin/);
+  for (const html of [other.widgetHtml(other.normalize(data)), other.pageHtml(other.normalize(data))]) {
+    assert.equal((html.match(/class="wx-bulletin"/g) || []).length, 2);
+    assert.doesNotMatch(html, /Tornado Warning|<script>/);
+  }
+  assert.match(other.pageHtml(other.normalize(data)), /Select a local alert/);
+  assert.doesNotMatch(other.pageHtml(other.normalize(sample())), /Select a local alert|wx-bulletin"/);
+  // The Blogger skin turns card links white; the alert must keep dark text on its pale background.
+  assert.match(read('static/css/ponders-weather.css'), /html\.wx-ponders \.wx \.wx-sky a\.wx-bulletin \{ color: #472c04; \}/);
   assert.doesNotMatch(W.widgetHtml(W.normalize(sample())), /wx-bulletin/);
 });
 

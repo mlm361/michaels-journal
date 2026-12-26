@@ -11,7 +11,7 @@ extra_css = ["/css/privacy-policy.css?v=20260522-privacy-dark-1", "/css/badges.c
 
 <img src="/img/privacy-policy.png" alt="Privacy Policy" style="max-width:100%;height:auto;border-radius:8px;margin-bottom:1.5rem;">
 
-*Last Updated: December 6, 2026*
+*Last Updated: December 26, 2026*
 
 This Privacy Policy describes how I (the owner of this blog) use and protect any information collected when you visit **Michael's Journal**, hosted at `michaelreflects.com` and originally available at `michaels-journal.pages.dev`. This is a personal blog where I share my opinions, reviews, and thoughts on a variety of subjects; these opinions are mine alone and are subject to change.
 
@@ -101,7 +101,7 @@ The weather card and the [Weather](/weather/) page load one small file, `/weathe
 
 Selecting an alert opens the National Weather Service bulletin for the Brandon area. The browser only contacts the weather service when you follow that link.
 
-The forecast comes from the Tempest forecast service, and the UV index and air quality figures come from [WeatherAPI.com](https://www.weatherapi.com/). Your browser never contacts Tempest or WeatherAPI.com; my own software at home fetches them and includes them in the snapshot. My other blog, michaelponders.com, shows the same weather card, so its visitors' browsers request this same file from michaelreflects.com.
+The forecast comes from the Tempest forecast service, and the UV index and air quality figures come from [WeatherAPI.com](https://www.weatherapi.com/). Your browser never contacts Tempest or WeatherAPI.com; my own software at home fetches them and includes them in the snapshot. My other blog, michaelponders.com, shows the same weather card and alerts, so its visitors' browsers request this same file from michaelreflects.com.
 
 ### Settings saved in your browser
 

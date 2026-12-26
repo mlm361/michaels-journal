@@ -7,6 +7,6 @@ link to `/p/weather.html`, and add `/css/ponders-weather.css` (the blog's own lo
 1. `1-sidebar-gadget.html`: Layout > Sidebar (Bottom) > Add a Gadget > HTML/JavaScript, Title "Weather"; drag it to the top.
 2. `2-footer-gadget.html`: Layout > Footer > HTML/JavaScript, Title "Weather"; drag it above Social Links. Shows only below 1440px.
 3. `3-weather-page.html`: Pages > New page, title "Weather", HTML view. Then add it to the Pages gadget before Reading as "🌦️ Weather".
-4. `4-privacy-weather-section.html`: Privacy Policy page, HTML view, insert before "6. Children's Privacy"; renumber 6-8 to 7-9 and set Last Updated.
+4. `4-privacy-weather-section.html`: the whole Privacy Policy page. Pages > Privacy Policy > HTML view, replace everything with this file.
 
 Only after michaelreflects.com serves /weather.json, /js/weather.js and /css/ponders-weather.css.

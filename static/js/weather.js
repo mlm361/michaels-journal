@@ -21,7 +21,7 @@
   var ENDPOINT = HOME + '/weather.json';
   var MOON_BASE = HOME + '/img/moon/';
   var PAGE_URL = SITE === 'ponders' ? 'https://www.michaelponders.com/p/weather.html' : '/weather/';
-  var ASSET_V = '20261119';
+  var ASSET_V = '20261226';
   var REFRESH_MS = 5 * 60 * 1000;
   var STALE_S = 20 * 60;
   var OFFLINE_S = 2 * 60 * 60;
@@ -64,12 +64,12 @@
     var c = cond(now.cond);
     return {
       observed: observed,
-      alerts: SITE === 'journal' ? list(raw.alerts, 12).filter(function (a) {
+      alerts: list(raw.alerts, 12).filter(function (a) {
         return a && typeof a.event === 'string' && /^[A-Za-z0-9 -]{3,70}$/.test(a.event) &&
           [a.onset, a.end, a.until].every(function (v) { return Number.isInteger(v) && v >= 1e9 && v <= 1e10; }) &&
           Number.isInteger(raw.generated) && a.onset < a.end && a.until <= a.end &&
           a.until <= Math.min(raw.generated, Date.now() / 1000) + 1800;
-      }) : [],
+      }),
       place: shortText(raw.place, 40) || 'Brandon, FL',
       now: {
         cond: c,
@@ -452,9 +452,9 @@
 
     return '<p class="wx-intro">The weather in my backyard in Brandon, Florida, measured by my own Tempest weather station.</p>' +
       head + hero +
-      (SITE === 'journal' ? '<p class="wx-intro">' +
+      '<p class="wx-intro">' +
         (bulletins ? '<span class="wx-bulletin-hint">Select a local alert for the National Weather Service bulletin. </span>' : '') +
-        'Alerts can be delayed. Check <a href="https://forecast.weather.gov/MapClick.php?zoneid=FLZ251" rel="noreferrer noopener" target="_blank">NWS Inland Hillsborough</a> for the latest warnings.</p>' : '') +
+        'Alerts can be delayed. Check <a href="https://forecast.weather.gov/MapClick.php?zoneid=FLZ251" rel="noreferrer noopener" target="_blank">NWS Inland Hillsborough</a> for the latest warnings.</p>' +
       '<h2 class="wx-h2">Today’s details</h2><div class="wx-grid">' + tiles1 + '</div>' +
       '<h2 class="wx-h2">The last 24 hours</h2><div class="wx-grid"><div class="wx-tile wx-wide"><h4>Temperature</h4>' + tempChart(d.history.temp) +
         '<h4 class="wx-h4-gap">Pressure</h4>' + pressureChart(d.history.pressure) + '</div></div>' +
@@ -545,7 +545,6 @@
   }
   var bulletinTimer;
   function expireBulletins(doc) {
-    if (SITE !== 'journal') return;
     if (bulletinTimer) root.clearTimeout(bulletinTimer);
     var next = Infinity;
     var links = doc.querySelectorAll('.wx-bulletin[data-wx-until]');
@@ -607,7 +606,7 @@
       placeSide(doc);
     }
     load(doc, true);
-    if (SITE === 'journal') root.addEventListener('pageshow', function () { expireBulletins(doc); });
+    root.addEventListener('pageshow', function () { expireBulletins(doc); });
     root.setInterval(function () { if (!motionOff()) load(doc); }, REFRESH_MS);
     root.setInterval(function () { if (!motionOff()) tickAgo(doc); }, 60 * 1000);
     // Motion back on: fetch fresh readings straight away instead of waiting for the next tick.
