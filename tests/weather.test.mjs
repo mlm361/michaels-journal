@@ -326,6 +326,17 @@ test('weather alerts are optional and never carry location, URLs or free-form te
   assert.equal(validSnapshot(sample({ alerts: Array(13).fill(alert) })), false);
 });
 
+test('weather page offers bulletin instructions only for visible alerts and always links to NWS', () => {
+  const W = loadWidget();
+  const now = Math.floor(Date.now() / 1000);
+  const item = { event: 'Cold Weather Advisory', onset: now + 3600, end: now + 25200, until: now + 900 };
+  for (const alerts of [undefined, [], [item], [{ ...item, until: now - 1 }]]) {
+    const html = W.pageHtml(W.normalize(sample({ alerts })));
+    assert.equal(html.includes('Select a local alert'), alerts?.[0] === item);
+    assert.match(html, /Alerts can be delayed\. Check <a [^>]+>NWS Inland Hillsborough<\/a> for the latest warnings\./);
+  }
+});
+
 test('widget and weather page link issued advisories before onset, hide stale ones and keep the station private', () => {
   const W = loadWidget();
   const now = Math.floor(Date.now() / 1000);

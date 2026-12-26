@@ -413,6 +413,7 @@
   function pageHtml(d) {
     var n = d.now, state = ageState(d), q = d.aqi ? AQI[d.aqi] : null;
     var head = '<h2 class="wx-h2">Right now</h2>';
+    var bulletins = alertHtml(d, true);
     var sub = [];
     if (n.feels !== null) sub.push('Feels like ' + deg(n.feels));
     if (d.today.hi !== null) sub.push('High ' + deg(d.today.hi));
@@ -423,7 +424,7 @@
       '<div class="wx-sub">' + esc(sub.join(' · ')) + '</div></div>' +
       '<div class="wx-side-note">' + esc(d.place) + '<br><span class="wx-live' + (state !== 'live' ? ' wx-live-stale' : '') + '"></span>' +
       '<span class="wx-ago" data-wx-epoch="' + d.observed + '">' + esc(state === 'offline' ? 'Station offline, last reading ' + ago(d.observed) : 'Updated ' + ago(d.observed)) + '</span></div></div>' +
-      alertHtml(d, true) + hourlyHtml(d) + '</div></div>';
+      bulletins + hourlyHtml(d) + '</div></div>';
 
     var dewTxt = n.dew === null ? '–' : deg(n.dew);
     var pressTxt = n.pressure === null ? '–' : n.pressure.toFixed(2) + ' inHg' + (n.trend ? ', ' + n.trend : '');
@@ -451,7 +452,9 @@
 
     return '<p class="wx-intro">The weather in my backyard in Brandon, Florida, measured by my own Tempest weather station.</p>' +
       head + hero +
-      (SITE === 'journal' ? '<p class="wx-intro">Select a local alert for the National Weather Service bulletin. Alerts can be delayed. Check <a href="https://forecast.weather.gov/MapClick.php?zoneid=FLZ251" rel="noreferrer noopener" target="_blank">NWS Inland Hillsborough</a> for the latest warnings.</p>' : '') +
+      (SITE === 'journal' ? '<p class="wx-intro">' +
+        (bulletins ? '<span class="wx-bulletin-hint">Select a local alert for the National Weather Service bulletin. </span>' : '') +
+        'Alerts can be delayed. Check <a href="https://forecast.weather.gov/MapClick.php?zoneid=FLZ251" rel="noreferrer noopener" target="_blank">NWS Inland Hillsborough</a> for the latest warnings.</p>' : '') +
       '<h2 class="wx-h2">Today’s details</h2><div class="wx-grid">' + tiles1 + '</div>' +
       '<h2 class="wx-h2">The last 24 hours</h2><div class="wx-grid"><div class="wx-tile wx-wide"><h4>Temperature</h4>' + tempChart(d.history.temp) +
         '<h4 class="wx-h4-gap">Pressure</h4>' + pressureChart(d.history.pressure) + '</div></div>' +
@@ -551,6 +554,8 @@
       if (left <= 0) links[i].remove();
       else next = Math.min(next, left);
     }
+    var hint = doc.querySelector('#wx-page .wx-bulletin-hint');
+    if (hint && !doc.querySelector('#wx-page .wx-bulletin')) hint.remove();
     if (isFinite(next)) bulletinTimer = root.setTimeout(function () { expireBulletins(doc); }, next);
   }
   function tickAgo(doc) {
