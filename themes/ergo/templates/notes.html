@@ -58,7 +58,8 @@
     transform-origin: top;
   }
   .sticky-note .note-meta { margin-bottom: 0.85rem; }
-  .sticky-note .note-permalink { color: #006f2e; }
+  .sticky-note .note-permalink,
+  .sticky-note .note-body a { color: #006f2e; }
   .sticky-note .note-body { position: relative; }
   .sticky-note .note-body::after {
     content: "";
@@ -104,7 +105,8 @@
   html.theme-dark .sticky-note .note-body::after {
     background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(89,75,38,0.92) 46%, rgba(17,13,6,0.25) 47%, rgba(0,0,0,0.28) 100%);
   }
-  html.theme-dark .sticky-note .note-permalink { color: #f1ce64; }
+  html.theme-dark .sticky-note .note-permalink,
+  html.theme-dark .sticky-note .note-body a { color: #f1ce64; }
 </style>
 <link rel="stylesheet" href="/css/note-content.css?v=20261218">
 <script src="/js/note-content.js?v=20261218" defer></script>
