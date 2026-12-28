@@ -392,3 +392,114 @@ test('route helpers reject traversal and compute clean relative links', () => {
   assert.throws(() => htmlRouteToMdRelPath('/.well-known/about/'), /unsafe BonBon route/i);
   assert.match(buildFrontMatter({ title: 'Hello', author: 'Michael' }), /^---\ntitle: "Hello"\nauthor: "Michael"\n---$/);
 });
+
+test('R2 fixes: escaping ordinary text, preserving inline/fenced code, linked media/embeds, old object/embed YouTube, multi-image figure, and inline spacing', () => {
+  const ctx = {
+    pageUrl: 'https://michaelreflects.com/blog/test/',
+    baseUrl: 'https://michaelreflects.com',
+    fromRelMd: 'blog/test.md',
+    mdRoutes: new Map([['/', 'index.md'], ['/archive/', 'archive.md']]),
+    redirects: new Map(),
+  };
+
+  // Finding 2: escaped HTML, plain-text markdown link, literal BonBon macro, and ampersand
+  const escapedMd = htmlToBonbonMarkdown(
+    [
+      '<p>Use the &lt;script&gt;alert(1)&lt;/script&gt; tag</p>',
+      '<p>[x](javascript:alert(1))</p>',
+      '<p>Literal {{page.title}} text</p>',
+      '<p>Salt &amp; Pepper and &amp;lt;b&amp;gt;</p>',
+    ].join('\n'),
+    ctx,
+  );
+  assert.ok(!escapedMd.includes('<script>'), 'Escaped <script> must not become raw HTML');
+  assert.match(escapedMd, /Use the &lt;script>alert\(1\)&lt;\/script> tag/);
+  assert.ok(!escapedMd.includes('[x](javascript:alert(1))'), 'Plain text must not become a live link');
+  assert.match(escapedMd, /\\\[x\\\]\(javascript:alert\(1\)\)/);
+  assert.ok(!escapedMd.includes('{{page.title}}'), 'Literal macro text must not remain a live BonBon macro');
+  assert.match(escapedMd, /Literal \\\{\\\{page\.title\\\}\\\} text/);
+  assert.match(escapedMd, /Salt &amp; Pepper and &amp;lt;b&amp;gt;/);
+
+  // Finding 3: inline code with template syntax stays intact; fenced block with ``` uses longer fence
+  const codeMd = htmlToBonbonMarkdown(
+    '<p>Shortcode: <code>{{ youtube(id="x") }}</code></p>' +
+    '<pre><code class="language-md">before\n```\ninside\n```\nafter</code></pre>',
+    ctx,
+  );
+  assert.match(codeMd, /`\{\{ youtube\(id="x"\) \}\}`/);
+  assert.match(codeMd, /````md\nbefore\n```\ninside\n```\nafter\n````/);
+
+  // Finding 4: linked image with brackets in alt, linked image + text, and malformed linked YouTube embed
+  const linkedMediaMd = htmlToBonbonMarkdown(
+    '<p><a href="https://media.example/big.avif"><img alt="kv_pic_croma_500_5stars1[1]" src="https://media.example/thumb.avif" /></a> Next sentence.</p>' +
+    '<p><a href="https://example.org/story"><img alt="Lead photo" src="https://media.example/p.avif" /> Read full story</a></p>' +
+    '<a href="\n<div class=" youtube=""><iframe src="https://www.youtube.com/embed/ZNf8MsxO5iY" title="YouTube video"></iframe><p>target="_new" rel="noopener"&gt;<img src="https://media.example/sb.avif" alt="Susan Boyle Interview"></p></a>' +
+    '<p><a href="https://example.org/watch"><iframe src="https://www.youtube.com/embed/Hct99smOgM8" title="YouTube video"></iframe>Watch part two</a></p>',
+    ctx,
+  );
+  assert.match(linkedMediaMd, /!\[kv_pic_croma_500_5stars1\\\[1\\\]\]\(https:\/\/media\.example\/thumb\.avif\)/);
+  assert.ok(!linkedMediaMd.includes('[!\\['), 'Linked image must not be wrapped in broken link brackets');
+  assert.match(linkedMediaMd, /!\[Lead photo\]\(https:\/\/media\.example\/p\.avif\)\n\n\[Read full story\]\(https:\/\/example\.org\/story\)/);
+  assert.match(linkedMediaMd, /\[Watch video on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=ZNf8MsxO5iY\)/);
+  assert.match(linkedMediaMd, /!\[Susan Boyle Interview\]\(https:\/\/media\.example\/sb\.avif\)/);
+  assert.match(linkedMediaMd, /\[Watch video on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=Hct99smOgM8\)\n\n\[Watch part two\]\(https:\/\/example\.org\/watch\)/);
+
+  // Finding 5: legacy <object><embed youtube.com/v/ID> emits exactly ONE YouTube link (and standalone <embed> works too)
+  const legacyYtMd = htmlToBonbonMarkdown(
+    '<p>Listen:<object width="425" height="344"><param name="movie" value="http://www.youtube.com/v/2Fe11OlMiz8&hl=en&fs=1"></param><embed src="http://www.youtube.com/v/2Fe11OlMiz8&hl=en&fs=1" type="application/x-shockwave-flash"></embed></object></p>',
+    ctx,
+  );
+  const ytMatches = legacyYtMd.match(/https:\/\/www\.youtube\.com\/watch\?v=2Fe11OlMiz8/g) || [];
+  assert.equal(ytMatches.length, 1, `Expected exactly 1 YouTube link from object+embed, got ${ytMatches.length}: ${legacyYtMd}`);
+  const standaloneEmbedMd = htmlToBonbonMarkdown(
+    '<embed src="https://www.youtube.com/v/abc123XYZ99" type="application/x-shockwave-flash">',
+    ctx,
+  );
+  assert.match(standaloneEmbedMd, /\[Watch video on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=abc123XYZ99\)/);
+
+  // Small items: multi-image <figure> keeps all pictures; inline wrappers keep outer spaces
+  const figAndSpaceMd = htmlToBonbonMarkdown(
+    '<figure><img src="https://media.example/one.avif" alt="First"><img src="https://media.example/two.avif" alt="Second"><figcaption>Two views</figcaption></figure>' +
+    '<p>one<strong> two </strong>three and available<strong>\nDigitalOcean</strong> server and rather<em> own my stuff</em></p>',
+    ctx,
+  );
+  assert.match(figAndSpaceMd, /!\[First\]\(https:\/\/media\.example\/one\.avif\)/);
+  assert.match(figAndSpaceMd, /!\[Second\]\(https:\/\/media\.example\/two\.avif\)/);
+  assert.match(figAndSpaceMd, /\*Two views\*/);
+  assert.match(figAndSpaceMd, /one \*\*two\*\* three/);
+  assert.match(figAndSpaceMd, /available \*\*DigitalOcean\*\* server/);
+  assert.match(figAndSpaceMd, /rather \*own my stuff\*/);
+});
+
+test('R2 finding 1: late-night local dates at month/year boundary stay on the website local day in archive.md and toc.opml', () => {
+  const dir = makeMiniJournalFixture();
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'content', 'blog', '2020-12-31-late-night-nye.md'),
+      `+++
+title = "Late Night NYE Post"
+date = "2020-12-31T22:30:00-05:00"
+slug = "late-night-nye"
++++
+
+Posted at 10:30 PM local time on New Year's Eve 2020.
+`,
+    );
+    const pub = path.join(dir, 'public');
+    execFileSync(ZOLA_BIN, ['--root', dir, 'build'], { stdio: 'pipe' });
+    generateBonbon(pub, dir);
+
+    const archiveMd = fs.readFileSync(path.join(pub, 'archive.md'), 'utf8');
+    const dec2020Idx = archiveMd.indexOf('### December 2020');
+    assert.ok(dec2020Idx !== -1, 'archive.md must group 2020-12-31T22:30:00-05:00 under December 2020');
+    assert.ok(!archiveMd.includes('### January 2021'), 'archive.md must not shift 2020-12-31T22:30:00-05:00 into January 2021');
+    const afterDec2020 = archiveMd.slice(dec2020Idx, dec2020Idx + 200);
+    assert.match(afterDec2020, /- Dec 31 - \[Late Night NYE Post\]\(blog\/late-night-nye\.md\)/);
+
+    const tocOpml = fs.readFileSync(path.join(pub, '.well-known', 'toc.opml'), 'utf8');
+    assert.ok(!tocOpml.includes('text="January 2021"'), 'toc.opml must not shift 2020-12-31T22:30:00-05:00 into January 2021');
+    assert.match(tocOpml, /<outline text="2020">[\s\S]*?<outline text="December 2020">[\s\S]*?Late Night NYE Post/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

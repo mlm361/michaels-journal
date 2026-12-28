@@ -148,14 +148,48 @@ function escapeMdLinkText(text) {
   return String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/([[\]])/g, '\\$1');
+    .replace(/(?<!\\)([[\]])/g, '\\$1')
+    .replace(/\{\{/g, '\\{\\{')
+    .replace(/\}\}/g, '\\}\\}');
 }
 
 function escapeMdAlt(text) {
   return String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/([[\]])/g, '\\$1');
+    .replace(/(?<!\\)([[\]])/g, '\\$1')
+    .replace(/\{\{/g, '\\{\\{')
+    .replace(/\}\}/g, '\\}\\}');
+}
+
+function stripStrayTemplateText(text) {
+  return String(text ?? '')
+    .replace(/\{%[\s\S]*?%\}/g, '')
+    .replace(/\{\{(?!\s*page\.[a-zA-Z0-9_.]+\s*\}\})[\s\S]*?\}\}/g, '');
+}
+
+function escapeMarkdownText(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/([[\]])/g, '\\$1')
+    .replace(/\{\{/g, '\\{\\{')
+    .replace(/\}\}/g, '\\}\\}');
+}
+
+function splitOuterSpace(text) {
+  const str = String(text ?? '');
+  const lead = /^\s/.test(str) ? ' ' : '';
+  const trail = /\s$/.test(str) ? ' ' : '';
+  return { lead, core: str.trim(), trail };
+}
+
+function longestBacktickRun(text) {
+  let max = 0;
+  for (const m of String(text ?? '').matchAll(/`+/g)) {
+    if (m[0].length > max) max = m[0].length;
+  }
+  return max;
 }
 
 function safeHref(raw, pageUrl, baseUrl) {
@@ -176,7 +210,7 @@ function embedFallback(src, title, pageUrl, baseUrl) {
   const resolved = safeHref(src, pageUrl, baseUrl);
   if (!resolved) return '';
   const cleanTitle = (title || '').replace(/\s+/g, ' ').trim();
-  const yt = resolved.match(/(?:youtube\.com|youtube-nocookie\.com)\/embed\/([A-Za-z0-9_-]{6,})/);
+  const yt = resolved.match(/(?:youtube\.com|youtube-nocookie\.com)\/(?:embed|v)\/([A-Za-z0-9_-]{6,})/);
   if (yt) {
     const watchUrl = `https://www.youtube.com/watch?v=${yt[1]}`;
     const genericYt = !cleanTitle || /^youtube(\s+video(\s+player)?)?$/i.test(cleanTitle);
@@ -279,7 +313,7 @@ function findAll(node, predicate, out = []) {
 function rewriteLinkTarget(rawHref, ctx) {
   if (!rawHref) return null;
   const trimmed = rawHref.trim();
-  if (!trimmed || /^(?:javascript|vbscript|data):/i.test(trimmed)) return null;
+  if (!trimmed || /[<>]/.test(trimmed) || /^(?:javascript|vbscript|data):/i.test(trimmed)) return null;
   if (trimmed.startsWith('#')) return trimmed;
   let url;
   try { url = new URL(trimmed, ctx.pageUrl); } catch { return null; }
@@ -312,7 +346,7 @@ function renderPhotoGrid(node, ctx) {
       if (!url) continue;
       const alt = decodeText(attr(link.tag, 'data-alt') || attr(img?.tag, 'alt') || '');
       const caption = decodeText(attr(link.tag, 'data-caption') || '').trim();
-      blocks.push(caption && caption !== alt ? `![${escapeMdAlt(alt)}](${url})\n\n*${caption}*` : `![${escapeMdAlt(alt || caption)}](${url})`);
+      blocks.push(caption && caption !== alt ? `![${escapeMdAlt(alt)}](${url})\n\n*${escapeMarkdownText(caption)}*` : `![${escapeMdAlt(alt || caption)}](${url})`);
     }
     return blocks.length ? `\n\n${blocks.join('\n\n')}\n\n` : '';
   }
@@ -381,6 +415,26 @@ function renderList(node, ctx, depth = 0) {
   return lines.length ? `\n\n${lines.join('\n')}\n\n` : '';
 }
 
+const MEDIA_EMBED_TAGS = new Set(['img', 'iframe', 'video', 'audio', 'object', 'embed']);
+
+function hasMediaDescendant(node) {
+  return Boolean(findFirst(node, (n) => n !== node && n.type === 'element' && MEDIA_EMBED_TAGS.has(n.name)));
+}
+
+function collectAnchorSegments(node, ctx, segments) {
+  for (const child of node.children || []) {
+    if (child.type === 'element' && MEDIA_EMBED_TAGS.has(child.name)) {
+      const rendered = renderNode(child, ctx, 0).trim();
+      if (rendered) segments.push({ kind: 'media', text: rendered });
+    } else if (child.type === 'element' && hasMediaDescendant(child)) {
+      collectAnchorSegments(child, ctx, segments);
+    } else {
+      const rendered = renderNode(child, ctx, 0);
+      if (rendered) segments.push({ kind: 'text', text: rendered });
+    }
+  }
+}
+
 function renderInlineChildren(node, ctx) {
   return (node.children || []).map((c) => renderNode(c, ctx, 0)).join('');
 }
@@ -388,7 +442,8 @@ function renderInlineChildren(node, ctx) {
 function renderNode(node, ctx, depth = 0) {
   if (!node) return '';
   if (node.type === 'text') {
-    return node.text.replace(/[ \t]+/g, ' ');
+    const cleaned = stripStrayTemplateText(node.text).replace(/[ \t]+/g, ' ');
+    return escapeMarkdownText(cleaned);
   }
   if (node.type === 'root') {
     return (node.children || []).map((c) => renderNode(c, ctx, depth)).join('');
@@ -404,6 +459,21 @@ function renderNode(node, ctx, depth = 0) {
   if (hasClass(node.tag, 'mf2-hidden') || hasClass(node.tag, 'sr-only')) return '';
 
   if (name === 'iframe') {
+    const fb = embedFallback(attr(node.tag, 'src'), attr(node.tag, 'title'), ctx.pageUrl, ctx.baseUrl);
+    return fb ? `\n\n${fb}\n\n` : '';
+  }
+  if (name === 'object') {
+    const params = findAll(node, (n) => n.type === 'element' && n.name === 'param');
+    const movieParam = params.find((p) => /^(?:movie|src)$/i.test((attr(p.tag, 'name') || '').trim()));
+    const nestedEmbed = findFirst(node, (n) => n.type === 'element' && n.name === 'embed' && attr(n.tag, 'src'));
+    const rawUrl = attr(node.tag, 'data') || attr(movieParam?.tag, 'value') || attr(nestedEmbed?.tag, 'src');
+    const title = attr(node.tag, 'title') || attr(nestedEmbed?.tag, 'title');
+    const fb = embedFallback(rawUrl, title, ctx.pageUrl, ctx.baseUrl);
+    if (fb) return `\n\n${fb}\n\n`;
+    const inner = renderInlineChildren(node, ctx).trim();
+    return inner ? `\n\n${inner}\n\n` : '';
+  }
+  if (name === 'embed') {
     const fb = embedFallback(attr(node.tag, 'src'), attr(node.tag, 'title'), ctx.pageUrl, ctx.baseUrl);
     return fb ? `\n\n${fb}\n\n` : '';
   }
@@ -429,15 +499,26 @@ function renderNode(node, ctx, depth = 0) {
     return `![${escapeMdAlt(alt)}](${src})`;
   }
   if (name === 'figure') {
-    const img = findFirst(node, (n) => n.type === 'element' && n.name === 'img');
+    const imgs = findAll(node, (n) => n.type === 'element' && n.name === 'img');
     const cap = findFirst(node, (n) => n.type === 'element' && n.name === 'figcaption');
-    if (img) {
-      const src = safeHref(attr(img.tag, 'src'), ctx.pageUrl, ctx.baseUrl);
-      const alt = decodeText(attr(img.tag, 'alt') || '');
+    if (imgs.length) {
+      const renderedImgs = [];
+      for (const img of imgs) {
+        const src = safeHref(attr(img.tag, 'src'), ctx.pageUrl, ctx.baseUrl);
+        if (!src) continue;
+        const alt = decodeText(attr(img.tag, 'alt') || '');
+        renderedImgs.push({ src, alt, md: `![${escapeMdAlt(alt)}](${src})` });
+      }
       const capText = cap ? renderInlineChildren(cap, ctx).replace(/\s+/g, ' ').trim() : '';
-      if (src) {
-        if (capText && capText !== alt) return `\n\n![${escapeMdAlt(alt)}](${src})\n\n*${capText}*\n\n`;
-        return `\n\n![${escapeMdAlt(alt || capText)}](${src})\n\n`;
+      if (renderedImgs.length) {
+        if (renderedImgs.length === 1 && capText && !renderedImgs[0].alt) {
+          return `\n\n![${escapeMdAlt(capText)}](${renderedImgs[0].src})\n\n`;
+        }
+        const imgMd = renderedImgs.map((r) => r.md).join('\n\n');
+        if (capText && !(renderedImgs.length === 1 && capText === renderedImgs[0].alt)) {
+          return `\n\n${imgMd}\n\n*${capText}*\n\n`;
+        }
+        return `\n\n${imgMd}\n\n`;
       }
     }
     const inner = renderInlineChildren(node, ctx).trim();
@@ -445,14 +526,33 @@ function renderNode(node, ctx, depth = 0) {
   }
   if (name === 'a') {
     const href = rewriteLinkTarget(attr(node.tag, 'href'), ctx);
-    const inner = renderInlineChildren(node, ctx).trim();
-    if (!href) return inner;
-    if (!inner) return '';
-    // If anchor wraps a standalone Markdown image, keep the image readable without nesting raw HTML.
-    if (/^!\[[^\]]*\]\([^)]+\)$/.test(inner)) {
-      return inner;
+    if (hasMediaDescendant(node)) {
+      const segments = [];
+      collectAnchorSegments(node, ctx, segments);
+      const out = [];
+      let textBuf = '';
+      const flushText = () => {
+        const clean = textBuf.replace(/\s+/g, ' ').trim();
+        textBuf = '';
+        if (!clean) return;
+        out.push(href ? `[${escapeMdLinkText(clean)}](${href})` : clean);
+      };
+      for (const seg of segments) {
+        if (seg.kind === 'media') {
+          flushText();
+          out.push(seg.text);
+        } else {
+          textBuf += seg.text;
+        }
+      }
+      flushText();
+      return out.join('\n\n');
     }
-    return `[${escapeMdLinkText(inner)}](${href})`;
+    const rawInner = renderInlineChildren(node, ctx);
+    const { lead, core, trail } = splitOuterSpace(rawInner);
+    if (!href) return rawInner;
+    if (!core) return lead || trail ? ' ' : '';
+    return `${lead}[${escapeMdLinkText(core)}](${href})${trail}`;
   }
   if (/^h[1-6]$/.test(name)) {
     const level = Math.min(6, Math.max(2, Number(name[1]) + 1)); // Body headings stay below page H1
@@ -466,16 +566,16 @@ function renderNode(node, ctx, depth = 0) {
   if (name === 'br') return '  \n';
   if (name === 'hr') return '\n\n---\n\n';
   if (name === 'strong' || name === 'b') {
-    const text = renderInlineChildren(node, ctx).trim();
-    return text ? `**${text}**` : '';
+    const { lead, core, trail } = splitOuterSpace(renderInlineChildren(node, ctx));
+    return core ? `${lead}**${core}**${trail}` : (lead || trail ? ' ' : '');
   }
   if (name === 'em' || name === 'i') {
-    const text = renderInlineChildren(node, ctx).trim();
-    return text ? `*${text}*` : '';
+    const { lead, core, trail } = splitOuterSpace(renderInlineChildren(node, ctx));
+    return core ? `${lead}*${core}*${trail}` : (lead || trail ? ' ' : '');
   }
   if (name === 'del' || name === 's') {
-    const text = renderInlineChildren(node, ctx).trim();
-    return text ? `~~${text}~~` : '';
+    const { lead, core, trail } = splitOuterSpace(renderInlineChildren(node, ctx));
+    return core ? `${lead}~~${core}~~${trail}` : (lead || trail ? ' ' : '');
   }
   if (name === 'pre') {
     const code = findFirst(node, (n) => n.type === 'element' && n.name === 'code');
@@ -483,12 +583,15 @@ function renderNode(node, ctx, depth = 0) {
     const cls = attr(code?.tag, 'class') || '';
     const langMatch = cls.match(/language-([a-z0-9_+-]+)/i);
     const lang = langMatch ? langMatch[1] : '';
-    return `\n\n\`\`\`${lang}\n${raw}\n\`\`\`\n\n`;
+    const fence = '`'.repeat(Math.max(3, longestBacktickRun(raw) + 1));
+    return `\n\n${fence}${lang}\n${raw}\n${fence}\n\n`;
   }
   if (name === 'code') {
     const raw = collectPlainText(node).replace(/\s+/g, ' ').trim();
     if (!raw) return '';
-    return raw.includes('`') ? `\`\` ${raw} \`\`` : `\`${raw}\``;
+    const ticks = '`'.repeat(longestBacktickRun(raw) + 1);
+    const needsPad = raw.startsWith('`') || raw.endsWith('`') || (ticks.length > 1 && (raw.startsWith(' ') || raw.endsWith(' ')));
+    return needsPad ? `${ticks} ${raw} ${ticks}` : `${ticks}${raw}${ticks}`;
   }
   if (name === 'blockquote') {
     const inner = renderInlineChildren(node, ctx).replace(/^\n+|\n+$/g, '').trim();
@@ -516,24 +619,9 @@ function renderNode(node, ctx, depth = 0) {
   return renderInlineChildren(node, ctx);
 }
 
-// Neutralize any stray template braces outside fenced code blocks so raw Tera/Jinja syntax
-// never leaks into BonBon output.
-function stripStrayTemplateCode(md) {
-  const parts = md.split(/(```[\s\S]*?```)/g);
-  return parts
-    .map((part, idx) => {
-      if (idx % 2 === 1) return part; // fenced code block
-      return part
-        .replace(/\{%[\s\S]*?%\}/g, '')
-        .replace(/\{\{(?!\s*page\.[a-zA-Z0-9_.]+\s*\}\})[\s\S]*?\}\}/g, '');
-    })
-    .join('');
-}
-
 export function htmlToBonbonMarkdown(html, ctx) {
   const tree = parseHtmlFragment(html);
   let md = renderNode(tree, ctx, 0);
-  md = stripStrayTemplateCode(md);
   md = md
     .split('\n')
     .map((line) => line.replace(/[ \t]+$/, ''))
@@ -713,13 +801,14 @@ function deriveDisplayTitle(entry, archiveInfo, bodyMd) {
     .replace(/\s+/g, ' ')
     .trim();
   if (plain) return plain.length > 100 ? `${plain.slice(0, 97).trimEnd()}...` : plain;
-  const day = (entry.isoDate || archiveInfo?.dateStr || '').slice(0, 10) || 'undated';
+  const day = (archiveInfo?.dateStr || entry.isoDate || '').slice(0, 10) || 'undated';
   return entry.isNote ? `Note from ${day}` : `Untitled post from ${day}`;
 }
 
 function plainExcerpt(entry, bodyMd, maxLen = 200) {
+  const fromDesc = Boolean(entry.description);
   const source = entry.description || bodyMd
-    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`{3,}[\s\S]*?`{3,}/g, ' ')
     .replace(/!\[([^\]]*)\]\([^)]+\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^#{1,6}\s+/gm, '')
@@ -728,14 +817,29 @@ function plainExcerpt(entry, bodyMd, maxLen = 200) {
     .trim();
   const clean = source.replace(/\s+/g, ' ').trim();
   if (!clean) return '';
-  return clean.length > maxLen ? `${clean.slice(0, maxLen - 3).trimEnd()}...` : clean;
+  const cut = clean.length > maxLen ? `${clean.slice(0, maxLen - 3).trimEnd()}...` : clean;
+  return fromDesc ? escapeMarkdownText(cut) : cut;
 }
 
-function formatMonthYear(isoDate) {
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return { year: 'Undated', month: 'Undated', shortDay: '' };
+function formatMonthYear(dateValue) {
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const raw = String(dateValue || '').trim();
+  const ymd = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymd) {
+    const year = ymd[1];
+    const monthIdx = Number(ymd[2]) - 1;
+    const dayNum = Number(ymd[3]);
+    if (monthIdx >= 0 && monthIdx < 12 && dayNum >= 1 && dayNum <= 31) {
+      return {
+        year,
+        month: `${months[monthIdx]} ${year}`,
+        shortDay: `${shortMonths[monthIdx]} ${String(dayNum).padStart(2, '0')}`,
+      };
+    }
+  }
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return { year: 'Undated', month: 'Undated', shortDay: '' };
   const year = String(d.getUTCFullYear());
   const month = `${months[d.getUTCMonth()]} ${year}`;
   const shortDay = `${shortMonths[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2, '0')}`;
@@ -753,7 +857,7 @@ const escapeXml = (text) =>
 function buildTocOpml(site, records) {
   const years = new Map();
   for (const rec of records) {
-    const { year, month } = formatMonthYear(rec.isoDate);
+    const { year, month } = formatMonthYear(rec.arch?.dateStr || rec.isoDate);
     if (!years.has(year)) years.set(year, new Map());
     const mMap = years.get(year);
     if (!mMap.has(month)) mMap.set(month, []);
@@ -972,7 +1076,7 @@ export function generateBonbon(publicDir, repoRoot = DEFAULT_ROOT) {
     '',
   ];
   for (const post of homePosts) {
-    const day = (post.isoDate || post.arch.dateStr || '').slice(0, 10);
+    const day = (post.arch?.dateStr || post.isoDate || '').slice(0, 10);
     homeLines.push(`### [${escapeMdLinkText(post.displayTitle)}](${post.mdRelPath})`);
     if (day) homeLines.push(`*${day}*`);
     if (post.excerpt) homeLines.push('', post.excerpt);
@@ -1002,7 +1106,7 @@ export function generateBonbon(publicDir, repoRoot = DEFAULT_ROOT) {
   let curYear = '';
   let curMonth = '';
   for (const rec of records) {
-    const { year, month, shortDay } = formatMonthYear(rec.isoDate || rec.arch.dateStr);
+    const { year, month, shortDay } = formatMonthYear(rec.arch?.dateStr || rec.isoDate);
     if (year !== curYear) {
       curYear = year;
       curMonth = '';
@@ -1042,7 +1146,7 @@ export function generateBonbon(publicDir, repoRoot = DEFAULT_ROOT) {
   } else {
     for (const note of activeNotes) {
       const rel = relativeMdHref('notes/index.md', note.mdRelPath);
-      const day = (note.isoDate || note.arch.dateStr || '').slice(0, 10);
+      const day = (note.arch?.dateStr || note.isoDate || '').slice(0, 10);
       notesLines.push(`## [${escapeMdLinkText(note.displayTitle)}](${rel})`);
       if (day) notesLines.push(`*${day}*`);
       notesLines.push('', note.bodyMd || '*(Empty note)*', '', `[Permalink](${rel})`, '', '---', '');
