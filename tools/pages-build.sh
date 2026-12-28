@@ -33,6 +33,9 @@ node tools/csp-preview.mjs "$zola_dir/zola"
 # --- SocialSpec: /.well-known/about.md, contact.vcf and following.opml (never blocks a post) ---
 node tools/socialspec.mjs public
 
+# --- BonBon Markdown edition (never blocks a post) ---
+node tools/bonbon.mjs public
+
 # --- Collector data: page routes, inline-code positions, shipped policies (always runs) ---
 node tools/csp-inline-inventory.mjs emit public "$CSP_PHASE"
 

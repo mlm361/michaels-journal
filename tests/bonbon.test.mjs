@@ -503,3 +503,30 @@ Posted at 10:30 PM local time on New Year's Eve 2020.
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('titles with HTML and code inside links stay readable text (combined-release fix)', () => {
+  const dir = makeMiniJournalFixture();
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'content', 'blog', '2026-12-21-dialog-tag.md'),
+      `+++
+title = "Using the <dialog> tag [part 1]"
+date = "2026-12-21T09:00:00-05:00"
+slug = "dialog-tag"
++++
+
+See [\`a[0] <b>\`](https://example.org/).
+`,
+    );
+    const pub = path.join(dir, 'public');
+    execFileSync(ZOLA_BIN, ['--root', dir, 'build'], { stdio: 'pipe' });
+    generateBonbon(pub, dir);
+    const label = '[Using the &lt;dialog> tag \\[part 1\\]](blog/dialog-tag.md)';
+    assert.ok(fs.readFileSync(path.join(pub, 'archive.md'), 'utf8').includes(label), 'archive label');
+    assert.ok(fs.readFileSync(path.join(pub, 'index.md'), 'utf8').includes(label), 'home label');
+    const post = fs.readFileSync(path.join(pub, 'blog', 'dialog-tag.md'), 'utf8');
+    assert.ok(post.includes('[`a[0] <b>`](https://example.org/)'), post);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

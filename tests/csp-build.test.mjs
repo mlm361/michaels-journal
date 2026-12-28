@@ -15,6 +15,7 @@ const PREVIEW = 'node tools/csp-preview.mjs "$zola_dir/zola"';
 const EMIT = 'node tools/csp-inline-inventory.mjs emit public "$CSP_PHASE"';
 const INLINE_GATE = 'node tools/csp-inline-inventory.mjs check public';
 const SOCIALSPEC = 'node tools/socialspec.mjs public';
+const BONBON = 'node tools/bonbon.mjs public';
 const GATE = 'node tools/csp-headers-check.mjs "$CSP_PHASE" public/_headers csp/phase3.policy';
 
 test('JOURNAL-CSP-01: pages-build.sh runs the recorded baseline command, unchanged, then the gate', () => {
@@ -36,11 +37,11 @@ test('JOURNAL-CSP-01: pages-build.sh runs the recorded baseline command, unchang
   }
   // Nothing else runs before or between them, apart from the phase declaration.
   const extra = lines.filter((l) => !baseline.includes(l));
-  assert.deepEqual(extra, ['set -euo pipefail', DECLARED, BACKLINKS, PREVIEW, SOCIALSPEC, EMIT, INLINE_GATE, GATE]);
+  assert.deepEqual(extra, ['set -euo pipefail', DECLARED, BACKLINKS, PREVIEW, SOCIALSPEC, BONBON, EMIT, INLINE_GATE, GATE]);
   // After the baseline build: "Linked from", the preview step, SocialSpec, the collector data, the zero-inline gate (Phase 3
   // step 6), then the header gate last, with no condition around any of them (the tools decide
   // inside, and fail closed).
-  assert.deepEqual(lines.slice(-7), ['"$zola_dir/zola" build', BACKLINKS, PREVIEW, SOCIALSPEC, EMIT, INLINE_GATE, GATE]);
+  assert.deepEqual(lines.slice(-8), ['"$zola_dir/zola" build', BACKLINKS, PREVIEW, SOCIALSPEC, BONBON, EMIT, INLINE_GATE, GATE]);
   for (const l of lines) assert.doesNotMatch(l, /^(if|\[|test)\b|\|\||&&/, `no conditional or skip path: ${l}`);
 });
 

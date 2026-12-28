@@ -29,7 +29,6 @@
 
 # SocialSpec files (tools/socialspec.mjs): the right file type, and any site or app may read them.
 /.well-known/about.md
-  Content-Type: text/markdown; charset=utf-8
   Access-Control-Allow-Origin: *
 /.well-known/contact.vcf
   Content-Type: text/vcard; charset=utf-8
@@ -37,3 +36,12 @@
 /.well-known/following.opml
   Content-Type: text/x-opml; charset=utf-8
   Access-Control-Allow-Origin: *
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+
+/.well-known/toc.opml
+  Content-Type: text/x-opml; charset=utf-8
+
+/.well-known/bonbon.json
+  Content-Type: application/json; charset=utf-8

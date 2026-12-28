@@ -148,6 +148,7 @@ function escapeMdLinkText(text) {
   return String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/</g, '&lt;')
     .replace(/(?<!\\)([[\]])/g, '\\$1')
     .replace(/\{\{/g, '\\{\\{')
     .replace(/\}\}/g, '\\}\\}');
@@ -157,6 +158,7 @@ function escapeMdAlt(text) {
   return String(text ?? '')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/</g, '&lt;')
     .replace(/(?<!\\)([[\]])/g, '\\$1')
     .replace(/\{\{/g, '\\{\\{')
     .replace(/\}\}/g, '\\}\\}');
@@ -535,7 +537,7 @@ function renderNode(node, ctx, depth = 0) {
         const clean = textBuf.replace(/\s+/g, ' ').trim();
         textBuf = '';
         if (!clean) return;
-        out.push(href ? `[${escapeMdLinkText(clean)}](${href})` : clean);
+        out.push(href ? `[${clean}](${href})` : clean); // already escaped by renderNode
       };
       for (const seg of segments) {
         if (seg.kind === 'media') {
@@ -552,7 +554,7 @@ function renderNode(node, ctx, depth = 0) {
     const { lead, core, trail } = splitOuterSpace(rawInner);
     if (!href) return rawInner;
     if (!core) return lead || trail ? ' ' : '';
-    return `${lead}[${escapeMdLinkText(core)}](${href})${trail}`;
+    return `${lead}[${core.replace(/\s+/g, ' ')}](${href})${trail}`; // already escaped by renderNode
   }
   if (/^h[1-6]$/.test(name)) {
     const level = Math.min(6, Math.max(2, Number(name[1]) + 1)); // Body headings stay below page H1
