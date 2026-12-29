@@ -12,6 +12,12 @@ tags = [ "health", "life", "personal",]
 stats_word_count = 374
 stats_reading_time = 2
 image = "https://media.mitchelltribe.xyz/gallery/posts/ai_gen_129257b806b3.avif"
+
+[extra.posse]
+mastodon = "https://mitchelltribe.social/@michael/117870425615798978"
+bluesky = "https://bsky.app/profile/mitchelltribe.com/post/3n5szjxdkll2q"
+sharkey = "https://mitchelltribe.rodeo/notes/avcgh6pbxzuz002c"
+nostr = "https://jumble.social/nevent1qqspz762elc2c6d9w85sr9mmw4a9022jppv8t4xecu4pzv2wmxpuswcpr4mhxue69uhhyetvv9ujumtfw33ksetvd368y6tzv5hxxmmdqyxhwumn8ghj7mn0wvhxcmmvqy28wumn8ghj7un9d3shjtnyv9kh2uewd9hsygp02vfgtvcm7q2ru6ld4mgg6g36d4anva2m6vfu2yncn3ae9tjflcnnvlyf"
 +++
 
 <data class="p-summary" value="I had my ongoing 6 month echocardiogram (ECHO) recently as part of my Camzyos treatment for obstructive hypertrophic cardiomyopathy (HOCM). I&#x27;ve been taking 10 mg of Camzyos for over a year and a half now. When I first started taking it..."></data>
