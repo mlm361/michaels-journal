@@ -22,9 +22,23 @@ html.theme-dark {
   --ns-accent-edge: #ff3636;
 }
 
-/* One round button pinned to the right end of the fixed bar, so it is on screen at every
-   width; the link row is unchanged and passes underneath it where a screen is too narrow.
-   /js/site-motion.js opens and closes the panel. */
+/* Reserve space for the display button. Keep the two reading links together
+   on smaller desktops without increasing the height of the fixed bar. */
+@media (min-width: 1201px) and (hover: hover) {
+  .top-nav-inner { max-width: 1680px; padding-right: 5.5rem; }
+  .top-nav-links { flex-wrap: wrap; justify-content: center; }
+  .top-nav-links a { padding: 0.1rem 0.35rem; line-height: 1.25; }
+}
+
+@media (min-width: 1201px) and (max-width: 1580px) and (hover: hover) {
+  .top-nav-links {
+    display: grid;
+    grid-template-columns: repeat(8, max-content);
+    justify-content: space-evenly;
+  }
+}
+
+/* /js/site-motion.js opens and closes the panel. */
 .nav-settings {
   position: absolute;
   top: 50%;

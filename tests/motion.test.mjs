@@ -109,7 +109,7 @@ test('markup: both switches sit in the display menu every page uses, after site-
   assert.match(css, /html\.motion-off #townsquare-root \*/);
   const base = read('themes/ergo/templates/base.html');
   const theme = base.indexOf('<link id="themeCSS"');
-  const own = base.indexOf('<link rel="stylesheet" href="/css/nav-settings.css?v=20261129">');
+  const own = base.indexOf('<link rel="stylesheet" href="/css/nav-settings.css?v=20261229">');
   assert.ok(theme !== -1 && own > theme && own < base.indexOf('{% endblock head %}'), 'after the theme CSS, in the head');
   assert.doesNotMatch(read('themes/ergo/sass/_menu.scss'), /nav-settings|motion-toggle|motion-off/, 'theme CSS stays as live');
 });

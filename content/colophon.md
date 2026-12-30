@@ -27,6 +27,8 @@ This site is where everything comes together. It is built with Zola, managed thr
 
 ## How The Site Is Built
 
+I also publish Michael’s Journal on the Markdown web. You can start at the [Markdown homepage](/index.md) or browse the [archive](/archive.md). Dave Winer’s BonBon lets you read these plain-text posts with the formatting you choose. Select “<a href="https://demo.bonbonweb.org/?url=https%3A%2F%2Fmichaelreflects.com%2Findex.md" rel="external noreferrer" referrerpolicy="no-referrer">Read in BonBon</a>” beside RSS to open the journal in BonBon’s web reader, hosted at demo.bonbonweb.org.
+
 The site is made from a few small pieces working together. 
 
 <div class="colophon-grid">
